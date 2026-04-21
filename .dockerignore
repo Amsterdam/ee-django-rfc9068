@@ -11,4 +11,5 @@ wheels/
 
 .git
 .gitignore
+.idea
 *.swp
