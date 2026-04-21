@@ -1,0 +1,14 @@
+services:
+  django-rfc9068:
+    image: amsterdam/django-rfc9068
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        PYTHON_VERSION: "3.10"
+    volumes:
+      - ".:/app:rw,Z"
+    develop:
+      watch:
+        - action: rebuild
+          path: ./uv.lock
