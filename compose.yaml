@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Containerfile
       args:
-        PYTHON_VERSION: "3.10"
+        PYTHON_VERSION: "3.11"
     volumes:
       - ".:/app:rw,Z"
     develop:
