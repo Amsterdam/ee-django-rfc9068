@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "django>=5.2",
+    "rfc9068>=1.0.0",
 ]
 
 [dependency-groups]
