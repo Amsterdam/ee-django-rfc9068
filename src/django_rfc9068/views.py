@@ -48,11 +48,12 @@ class OIDCAuthenticationCallbackView(View):
         return HttpResponseRedirect("/")
 
 
-class OIDCLogoutView(View):
+class OIDCAuthenticationLogoutView(View):
     """Logs out the current user and redirects to the login page"""
 
     def post(self, request: HttpRequest) -> HttpResponse:
         # TODO: Handle back-/front-channel logouts correctly
+        # TODO: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
 
         auth.logout(request)
 
