@@ -8,3 +8,5 @@ WORKDIR /app
 ADD . /app
 
 RUN uv sync --locked
+
+CMD ["uv", "run", "./manage.py", "runserver", "0.0.0.0:8000"]
