@@ -46,3 +46,12 @@ TEMPLATES = [
 ]
 STATIC_URL = "/static/"
 STATIC_ROOT = "static"
+
+RFC9068_SCOPE = "openid profile email"
+RFC9068_CLIENT_ID = "django-rfc9068"
+RFC9068_CLIENT_SECRET = "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm"
+RFC9068_AUTH_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
+RFC9068_TOKEN_URL = "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/token"
+RFC9068_JWKS_URL = "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+RFC9068_ISSUER = "http://keycloak:8002/realms/django-rfc9068"
+RFC9068_AUDIENCE = "django-rfc9068"
