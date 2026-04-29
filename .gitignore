@@ -12,3 +12,4 @@ wheels/
 .idea
 *.swp
 *.sqlite
+static/
