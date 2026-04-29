@@ -8,6 +8,8 @@ services:
         PYTHON_VERSION: "3.11"
     volumes:
       - ".:/app:rw,Z"
+    ports:
+      - "8000:8000"
     develop:
       watch:
         - action: rebuild
