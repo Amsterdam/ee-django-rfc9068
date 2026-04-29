@@ -4,7 +4,7 @@ import httpx
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
-from django.contrib.auth.models import _User
+from django.contrib.auth.models import AbstractBaseUser
 from django.http.request import HttpRequest
 from django.urls import reverse
 from jwt.api_jws import PyJWS
@@ -21,7 +21,7 @@ from rfc9068.payload import AudienceValidator, ExpirationValidator, IssuerValida
 from rfc9068.signature import PyJwtJWKResolver, PyJwtSignatureValidator
 from typing_extensions import override
 
-from src.django_rfc9068.id_token import IDTokenValidatorFactory
+from django_rfc9068.id_token import IDTokenValidatorFactory
 
 
 class RFC9068AccessTokenValidatorFactory:
@@ -68,7 +68,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         username: str | None = None,
         password: str | None = None,
         **kwargs: Any,
-    ) -> _User | None:
+    ) -> AbstractBaseUser | None:
         """This receives the auth code and exchanges it for an
         id and access token
         """
