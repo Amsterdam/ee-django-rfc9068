@@ -378,6 +378,30 @@
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister" : false,
   "webAuthnPolicyPasswordlessAcceptableAaguids" : [ ],
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
+  "users" : [ {
+    "id" : "b209e9a0-948c-4b3e-96ed-1120bfbf84bc",
+    "username" : "user",
+    "firstName" : "Us",
+    "lastName" : "Er",
+    "email" : "user@example.com",
+    "emailVerified" : true,
+    "enabled" : true,
+    "createdTimestamp" : 1777474648727,
+    "totp" : false,
+    "credentials" : [ {
+      "id" : "ae18951c-4f01-4aa4-b739-b7583e884b67",
+      "type" : "password",
+      "userLabel" : "My password",
+      "createdDate" : 1777474694843,
+      "secretData" : "{\"value\":\"PpGnJEO3V7fyKFEjr59Xwl/iQzi8OXd/mFeqG8pIljw=\",\"salt\":\"RrvjcRKLP0bAv/ylSHpDdw==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-django-rfc9068" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  } ],
   "scopeMappings" : [ {
     "clientScope" : "offline_access",
     "roles" : [ "offline_access" ]
@@ -1355,35 +1379,10 @@
   "identityProviderMappers" : [ ],
   "components" : {
     "org.keycloak.services.clientregistration.policy.ClientRegistrationPolicy" : [ {
-      "id" : "73b8f57e-576f-486f-b767-3132a05ce17d",
-      "name" : "Max Clients Limit",
-      "providerId" : "max-clients",
-      "subType" : "anonymous",
-      "subComponents" : { },
-      "config" : {
-        "max-clients" : [ "200" ]
-      }
-    }, {
-      "id" : "e66991f3-e40a-44ed-826a-fde7a58871d3",
-      "name" : "Allowed Client Scopes",
-      "providerId" : "allowed-client-templates",
-      "subType" : "anonymous",
-      "subComponents" : { },
-      "config" : {
-        "allow-default-scopes" : [ "true" ]
-      }
-    }, {
       "id" : "78ec069e-2f36-4b64-a7ef-843a2a1e8170",
       "name" : "Allowed Registration Web Origins",
       "providerId" : "registration-web-origins",
       "subType" : "anonymous",
-      "subComponents" : { },
-      "config" : { }
-    }, {
-      "id" : "33a6bdd6-032f-4bf4-abb2-d44112345473",
-      "name" : "Allowed Registration Web Origins",
-      "providerId" : "registration-web-origins",
-      "subType" : "authenticated",
       "subComponents" : { },
       "config" : { }
     }, {
@@ -1420,6 +1419,31 @@
         "allow-default-scopes" : [ "true" ]
       }
     }, {
+      "id" : "73b8f57e-576f-486f-b767-3132a05ce17d",
+      "name" : "Max Clients Limit",
+      "providerId" : "max-clients",
+      "subType" : "anonymous",
+      "subComponents" : { },
+      "config" : {
+        "max-clients" : [ "200" ]
+      }
+    }, {
+      "id" : "e66991f3-e40a-44ed-826a-fde7a58871d3",
+      "name" : "Allowed Client Scopes",
+      "providerId" : "allowed-client-templates",
+      "subType" : "anonymous",
+      "subComponents" : { },
+      "config" : {
+        "allow-default-scopes" : [ "true" ]
+      }
+    }, {
+      "id" : "33a6bdd6-032f-4bf4-abb2-d44112345473",
+      "name" : "Allowed Registration Web Origins",
+      "providerId" : "registration-web-origins",
+      "subType" : "authenticated",
+      "subComponents" : { },
+      "config" : { }
+    }, {
       "id" : "3b12204e-bb71-44cf-8c37-25074eb5eee3",
       "name" : "Allowed Protocol Mapper Types",
       "providerId" : "allowed-protocol-mappers",
@@ -1448,6 +1472,27 @@
         "keyUse" : [ "SIG" ],
         "certificate" : [ "MIICqzCCAZMCBgGd2aN9uTANBgkqhkiG9w0BAQsFADAZMRcwFQYDVQQDDA5kamFuZ28tcmZjOTA2ODAeFw0yNjA0MjkxNDI2MDNaFw0zNjA0MjkxNDI3NDNaMBkxFzAVBgNVBAMMDmRqYW5nby1yZmM5MDY4MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5VUqOABzSRSPe3edySL+XAGCwOZDfFdLAl7X8ryyYiH7KmM/lSBSDeaqkS1fPm+bzUGskG8yB1vylQwtAHCn91uAhX/FbAHsqygklK115W+e1hmvSV3oDxLeJ/IuWI8waNB4MMI8XzU91Dr38gWlmiFLJNOCPtHRd9gGBdv6SucsKzQX6ak6l6KHjnpTQGBkiCjl7vzBZm6S1W5cfNzV8wyrzkcJHu1BvVgZI+ldUR/FgJe35Vy8GNKtLEkXOxoJE8BgKm249JKgXZUSkrV4m0lsTKDaoWqHYjDso+XyzMOOkyfTbZSssVRGJ4mbjbDbln5Sw68W7z/nbji4NN0ykwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBn4a/rHlVdmHvrqyTQMNvNcXiy08UXFZQKLp3pUbdakXWt8bTpRdRq0LDpN4Mv5rP/0C7xmG45Cv7Z5Bp2SvPXSQ27vKuefomxLP9MqmeC/wl0dFBtcRZvqXsP7zFw0HBSZD1QIU63ViOw2lRuEajjr+G5xsy/QRBjbuFpVSrga3KynquOSpjl0Cx5G2aLXUA70GgnDjUgny4l0UfhUxMQwwJqCVecDuCiFKjD0Uqmkj1OwDEH0kUYnXKDMvL1oQW6DelR56x2qA7qaR/LLNp36twLG+UBjUPxx1/G17GmKmMSIqz1V7bWQqF4ceX8Wr5uXWLymqHh1teizDqheaQa" ],
         "priority" : [ "100" ]
+      }
+    }, {
+      "id" : "d68f8bd1-27b2-435b-9e58-e9d2e9fbcb5e",
+      "name" : "fallback-HS512",
+      "providerId" : "hmac-generated",
+      "subComponents" : { },
+      "config" : {
+        "kid" : [ "b6caeac5-3d64-4b61-8e7a-0aa0eddc228b" ],
+        "secret" : [ "fGr174tp-X8wEX37Uhjdbff1NykU7ICvdAViNJdLFHvBhxvWcFVbXBeKr8MfrtXKYv4sIASog5cbTOPMVx3UEy00K2_kGYqkc2_Mc2fTtwnICl0x5staFJZ-Am7uON3zlU8S_hZpc7DsJS0i26Fvip0MYrghlmsF2Gox3DYxRx0" ],
+        "priority" : [ "-100" ],
+        "algorithm" : [ "HS512" ]
+      }
+    }, {
+      "id" : "647e840c-851f-454b-a649-9f661d84fdaa",
+      "name" : "fallback-AES",
+      "providerId" : "aes-generated",
+      "subComponents" : { },
+      "config" : {
+        "kid" : [ "b3433004-732d-47a1-b989-61353c82f8c3" ],
+        "secret" : [ "N_QiUyP54y0q48gSsvxFHg" ],
+        "priority" : [ "-100" ]
       }
     } ]
   },
