@@ -1,6 +1,7 @@
 from typing import Any
 
 import httpx
+import logging
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
@@ -23,6 +24,8 @@ from typing_extensions import override
 
 from django_rfc9068.id_token import IDTokenValidatorFactory
 
+logger = logging.getLogger(__name__)
+
 
 class RFC9068AccessTokenValidatorFactory:
     @staticmethod
@@ -36,7 +39,7 @@ class RFC9068AccessTokenValidatorFactory:
             ),
             PyJwtSignatureValidator(
                 PyJwtJWKResolver(
-                    PyJWKClient("jwks_url_from_settings"),
+                    PyJWKClient(settings.RFC9068_JWKS_URL),
                 ),
                 PyJWS(),
             ),
@@ -44,8 +47,8 @@ class RFC9068AccessTokenValidatorFactory:
             AudienceValidator(),
             ExpirationValidator(),
             ["RS256"],
-            "issuer_from_settings",
-            "audience_from_settings",
+            settings.RFC9068_ISSUER,
+            settings.RFC9068_AUDIENCE,
         )
 
 
@@ -72,6 +75,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         """This receives the auth code and exchanges it for an
         id and access token
         """
+        logger.critical("HELLO")
         # TODO: Implement nonce and PKCE support?
         # TODO: Check state?
 
@@ -124,11 +128,13 @@ class OIDCAuthenticationBackend(ModelBackend):
         parsed_access_token = validate_access_token(access_token)
 
         # Find or create user by value of the `sub` claim and return it
+        logger.error("Find or create user")
         user = None
         try:
             user = self.UserModel.objects.get(username=parsed_access_token.payload.sub)
         except self.UserModel.DoesNotExist:
-            user = self.UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+            # TODO: Refactor to create_or_update
+            user = self.UserModel.objects.create_superuser(  # ty: ignore[unresolved-attribute]
                 parsed_id_token.payload.sub,
                 email=parsed_id_token.payload.email,
             )
