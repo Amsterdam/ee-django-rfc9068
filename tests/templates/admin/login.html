@@ -44,7 +44,7 @@
 </p>
 {% endif %}
 
-<a href="{% url 'oidc_authentication_request' %}">Login</a>
+<a href="{% url 'oidc_authentication_request' %}?next={{ next }}" class="button">Login</a>
 
 </div>
 {% endblock %}
