@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -5,6 +6,8 @@ from django.contrib import auth
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.views import View
+
+logger = logging.getLogger(__name__)
 
 
 class OIDCAuthenticationRequestView(View):
@@ -14,6 +17,9 @@ class OIDCAuthenticationRequestView(View):
         # TODO: Use state
         # TODO: Add nonce support
         # TODO: Add PKCE support
+        request.session["oidc_login_next"] = request.GET.get("next")
+        request.session.save()
+        logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key}, {request.session['oidc_login_next']}")
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
@@ -38,6 +44,8 @@ class OIDCAuthenticationCallbackView(View):
             return HttpResponseRedirect("/")
 
         user = auth.authenticate(request)
+
+        logger.debug(f"AUTH USER: {user}, AUTHENTICATED: {user.is_authenticated}, ACTIVE: {user.is_active}")
 
         if user is not None and user.is_active:
             next_url = request.session.get("oidc_login_next", "/")
