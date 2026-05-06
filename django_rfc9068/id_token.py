@@ -1,4 +1,5 @@
 import base64
+import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -15,6 +16,8 @@ from rfc9068.parser import (
     SignatureParserInterface,
 )
 from rfc9068.signature import JWKResolverInterface, PyJwtJWKResolver
+
+logger = logging.getLogger(__name__)
 
 
 class InvalidTokenError(Exception): ...
@@ -193,7 +196,8 @@ class IssuerValidatorInterface(metaclass=ABCMeta):
 
 class IssuerValidator(IssuerValidatorInterface):
     def __call__(self, claims: Payload, expected_issuer: str) -> None:
-        issuer = claims.iss
+        issuer = str(claims.iss)
+
         if issuer != expected_issuer:
             msg = f"Expected issuer '{expected_issuer}', got '{issuer}'!"
             raise InvalidIssuerError(msg)
