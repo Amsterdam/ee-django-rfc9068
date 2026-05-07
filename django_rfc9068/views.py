@@ -51,6 +51,10 @@ class OIDCAuthenticationCallbackView(View):
             next_url = request.session.get("oidc_login_next", "/")
             # TODO: Make sure the next url is safe, since it is derived from user data (url_has_allowed_host_and_scheme)
 
+            # We need to call login() in order for the user id to be stored in the session,
+            # if we don't there is no way to know which user belongs to the session in the next requests.
+            auth.login(request, user)
+
             return HttpResponseRedirect(next_url)
 
         return HttpResponseRedirect("/")
