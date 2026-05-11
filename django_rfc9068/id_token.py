@@ -242,7 +242,7 @@ class IDTokenValidatorInterface(metaclass=ABCMeta):
     def __call__(self, id_token: str) -> ParsedIDToken: ...
 
 
-class IDTokenValidator(IDTokenParserInterface):
+class IDTokenValidator(IDTokenValidatorInterface):
     _parse_id_token: IDTokenParserInterface
     _validate_signature: SignatureValidatorInterface
     _validate_issuer: IssuerValidatorInterface
