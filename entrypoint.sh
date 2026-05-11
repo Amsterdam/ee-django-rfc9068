@@ -2,7 +2,8 @@
 set -eux
 
 uv sync --locked
+uv run ./manage.py collectstatic
 uv run ./manage.py migrate
-uv run ./manage.py createsuperuser --no-input --username admin --email admin@example.com || true
+uv run ./manage.py createsuperuser --no-input --username ff74b3f3-f174-4a28-a059-f776d34ffbc1 --email admin@example.com || true
 
 exec "$@"
