@@ -11,7 +11,7 @@ from django.http.request import HttpRequest
 from django.urls import reverse
 from jwt.api_jws import PyJWS
 from jwt.jwks_client import PyJWKClient
-from rfc9068 import RFC9068AccessTokenValidator
+from rfc9068 import RFC9068AccessTokenValidator, ParsedAccessToken
 from rfc9068.parser import (
     AccessTokenParser,
     HeaderParser,
@@ -23,8 +23,9 @@ from rfc9068.payload import AudienceValidator, ExpirationValidator, IssuerValida
 from rfc9068.signature import PyJwtJWKResolver, PyJwtSignatureValidator
 from typing_extensions import override
 
-from django_rfc9068.id_token import IDTokenValidatorFactory
+from django_rfc9068.id_token import IDTokenValidatorFactory, ParsedIDToken
 
+UserModel = get_user_model()
 logger = logging.getLogger(__name__)
 
 
@@ -102,13 +103,44 @@ class TokenRetriever(TokenRetrieverInterface):
         return id_token, access_token
 
 
+class UserCreatorOrUpdaterInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(
+            self,
+            parsed_access_token: ParsedAccessToken,
+            parsed_id_token: ParsedIDToken
+    ) -> AbstractBaseUser: ...
+
+
+class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
+    def __call__(
+        self,
+        parsed_access_token: ParsedAccessToken,
+        parsed_id_token: ParsedIDToken
+    ) -> AbstractBaseUser:
+        try:
+            user = UserModel.objects.get(username=parsed_access_token.payload.sub)
+            # Update
+            user.email = parsed_id_token.payload.email
+            user.save()
+        except UserModel.DoesNotExist:
+            # Create
+            user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+                parsed_id_token.payload.sub,
+                email=parsed_id_token.payload.email,
+            )
+
+        return user
+
+
 class OIDCAuthenticationBackend(ModelBackend):
-    UserModel = get_user_model()
     get_tokens: TokenRetrieverInterface
+    create_or_update_user: UserCreatorOrUpdaterInterface
 
     def __init__(self):
         super()
         self.get_tokens = TokenRetriever()
+        self.create_or_update_user = UserCreatorOrUpdater()
 
     @override
     def authenticate(
@@ -119,9 +151,8 @@ class OIDCAuthenticationBackend(ModelBackend):
         **kwargs: Any,
     ) -> AbstractBaseUser | None:
         """This receives the auth code and exchanges it for an
-        id and access token
+        id token and access token and then validates them
         """
-        logger.critical("HELLO")
         # TODO: Implement nonce and PKCE support?
         # TODO: Check state?
 
@@ -149,18 +180,6 @@ class OIDCAuthenticationBackend(ModelBackend):
         validate_access_token = RFC9068AccessTokenValidatorFactory.create()
         parsed_access_token = validate_access_token(access_token)
 
-        # Find or create user by value of the `sub` claim and return it
-        logger.error("Find or create user")
-        user = None
-        try:
-            user = self.UserModel.objects.get(username=parsed_access_token.payload.sub)
-        except self.UserModel.DoesNotExist:
-            # TODO: Refactor to create_or_update
-            user = self.UserModel.objects.create_superuser(  # ty: ignore[unresolved-attribute]
-                parsed_id_token.payload.sub,
-                email=parsed_id_token.payload.email,
-            )
-
         # TODO: Store tokens?
 
-        return user
+        return self.create_or_update_user(parsed_access_token, parsed_id_token)
