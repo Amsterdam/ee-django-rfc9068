@@ -1,4 +1,3 @@
-import base64
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
@@ -8,8 +7,9 @@ from typing import Literal
 
 from jwt import InvalidSignatureError as PyJWTInvalidSignatureError
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, BaseModel, ValidationError
+from pydantic import AnyHttpUrl, BaseModel
 from rfc9068.parser import (
+    AbstractParser,
     Padder,
     PadderInterface,
     SignatureParser,
@@ -77,13 +77,15 @@ class HeaderParserInterface(metaclass=ABCMeta):
     def __call__(self, header: str) -> JWTHeader: ...
 
 
-class HeaderParser(HeaderParserInterface):
-    def __call__(self, header: str) -> JWTHeader:
-        decoded_header = base64.urlsafe_b64decode(header)
-        try:
-            return JWTHeader.model_validate_json(decoded_header)
-        except ValidationError as e:
-            raise InvalidHeaderError(str(e)) from e
+class HeaderParser(
+    AbstractParser[JWTHeader, InvalidHeaderError],
+    HeaderParserInterface,
+):
+    def get_model_type(self) -> type[JWTHeader]:
+        return JWTHeader
+
+    def get_exception_type(self) -> type[InvalidHeaderError]:
+        return InvalidHeaderError
 
 
 class PayloadParserInterface(metaclass=ABCMeta):
@@ -91,13 +93,15 @@ class PayloadParserInterface(metaclass=ABCMeta):
     def __call__(self, payload: str) -> Payload: ...
 
 
-class PayloadParser(PayloadParserInterface):
-    def __call__(self, payload: str) -> Payload:
-        decoded_payload = base64.urlsafe_b64decode(payload).decode()
-        try:
-            return Payload.model_validate_json(decoded_payload)
-        except ValidationError as e:
-            raise InvalidPayloadError(str(e)) from e
+class PayloadParser(
+    AbstractParser[Payload, InvalidPayloadError],
+    PayloadParserInterface,
+):
+    def get_model_type(self) -> type[Payload]:
+        return Payload
+
+    def get_exception_type(self) -> type[InvalidPayloadError]:
+        return InvalidPayloadError
 
 
 class IDTokenParserInterface(metaclass=ABCMeta):
