@@ -9,7 +9,7 @@ dependencies = [
     "httpx[http2]>=0.28.1",
     "pydantic>=2.13.3",
     "pyjwt[crypto]>=2.10.1",
-    "rfc9068>=1.0.0",
+    "rfc9068>=1.1.0",
     "typing-extensions>=4.15.0",
 ]
 

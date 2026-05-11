@@ -266,7 +266,7 @@ requires-dist = [
     { name = "httpx", extras = ["http2"], specifier = ">=0.28.1" },
     { name = "pydantic", specifier = ">=2.13.3" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10.1" },
-    { name = "rfc9068", specifier = ">=1.0.0" },
+    { name = "rfc9068", specifier = ">=1.1.0" },
     { name = "typing-extensions", specifier = ">=4.15.0" },
 ]
 
@@ -501,15 +501,15 @@ crypto = [
 
 [[package]]
 name = "rfc9068"
-version = "1.0.0"
+version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c3/9d/b327de65148ee629bd09ea8b5f26ec8bca85a47b8ee0916215a67c829e87/rfc9068-1.0.0.tar.gz", hash = "sha256:877acbc4011aec37588453c4962e7a1db6b97711eb0772aefa3a22bcf151d117", size = 5320, upload-time = "2026-04-20T14:09:11.335Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/69/21/8d440d2426f181612aad2cfb880db282f5905f50cd7023d32683d73902d8/rfc9068-1.1.0.tar.gz", hash = "sha256:12a6f336760df727d1eaa82d25a5c94b38e01a70a9389780e6b2eef1f7cc51c7", size = 5517, upload-time = "2026-05-11T15:04:24.825Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/55/9a/468d78eec39bd4abd6065e2b8404d4a06189e0b14e8083124f2aa49af2f3/rfc9068-1.0.0-py3-none-any.whl", hash = "sha256:14801e468d1c695bd6ccb19f8024fb294acaeff9e978375774826ef86d31e816", size = 7588, upload-time = "2026-04-20T14:09:10.525Z" },
+    { url = "https://files.pythonhosted.org/packages/79/3d/82a128a2584f7e503b05959dec77b84f05c429b7a9ac57ba88bd9853cf8e/rfc9068-1.1.0-py3-none-any.whl", hash = "sha256:87614b042661fa29550b9b0aaf3b9b5f5f9d759d8b85a74738d7c22c02bbc2ce", size = 7746, upload-time = "2026-05-11T15:04:23.833Z" },
 ]
 
 [[package]]
