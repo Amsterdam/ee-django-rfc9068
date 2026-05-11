@@ -1,8 +1,8 @@
+import logging
 from abc import ABCMeta, abstractmethod
 from typing import Any
 
 import httpx
-import logging
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
@@ -11,7 +11,11 @@ from django.http.request import HttpRequest
 from django.urls import reverse
 from jwt.api_jws import PyJWS
 from jwt.jwks_client import PyJWKClient
-from rfc9068 import RFC9068AccessTokenValidator, ParsedAccessToken
+from rfc9068 import (
+    ParsedAccessToken,
+    RFC9068AccessTokenValidator,
+    RFC9068AccessTokenValidatorInterface,
+)
 from rfc9068.parser import (
     AccessTokenParser,
     HeaderParser,
@@ -23,7 +27,11 @@ from rfc9068.payload import AudienceValidator, ExpirationValidator, IssuerValida
 from rfc9068.signature import PyJwtJWKResolver, PyJwtSignatureValidator
 from typing_extensions import override
 
-from django_rfc9068.id_token import IDTokenValidatorFactory, ParsedIDToken
+from django_rfc9068.id_token import (
+    IDTokenValidatorFactory,
+    IDTokenValidatorInterface,
+    ParsedIDToken,
+)
 
 UserModel = get_user_model()
 logger = logging.getLogger(__name__)
@@ -108,7 +116,7 @@ class UserCreatorOrUpdaterInterface(metaclass=ABCMeta):
     def __call__(
             self,
             parsed_access_token: ParsedAccessToken,
-            parsed_id_token: ParsedIDToken
+            parsed_id_token: ParsedIDToken,
     ) -> AbstractBaseUser: ...
 
 
@@ -116,7 +124,7 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
     def __call__(
         self,
         parsed_access_token: ParsedAccessToken,
-        parsed_id_token: ParsedIDToken
+        parsed_id_token: ParsedIDToken,
     ) -> AbstractBaseUser:
         try:
             user = UserModel.objects.get(username=parsed_access_token.payload.sub)
@@ -136,11 +144,19 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
 class OIDCAuthenticationBackend(ModelBackend):
     get_tokens: TokenRetrieverInterface
     create_or_update_user: UserCreatorOrUpdaterInterface
+    validate_id_token: IDTokenValidatorInterface
+    validate_access_token: RFC9068AccessTokenValidatorInterface
 
     def __init__(self):
         super()
         self.get_tokens = TokenRetriever()
         self.create_or_update_user = UserCreatorOrUpdater()
+        self.validate_id_token = IDTokenValidatorFactory.create(
+            settings.RFC9068_ISSUER,
+            settings.RFC9068_AUDIENCE,
+            settings.RFC9068_JWKS_URL,
+        )
+        self.validate_access_token = RFC9068AccessTokenValidatorFactory.create()
 
     @override
     def authenticate(
@@ -165,20 +181,11 @@ class OIDCAuthenticationBackend(ModelBackend):
 
         id_token, access_token = self.get_tokens(
             auth_code,
-            request.build_absolute_uri(reverse("oidc_authentication_callback"))
+            request.build_absolute_uri(reverse("oidc_authentication_callback")),
         )
 
-        # Validate id token
-        validate_id_token = IDTokenValidatorFactory.create(
-            settings.RFC9068_ISSUER,
-            settings.RFC9068_AUDIENCE,
-            settings.RFC9068_JWKS_URL,
-        )
-        parsed_id_token = validate_id_token(id_token)
-
-        # Validate access token
-        validate_access_token = RFC9068AccessTokenValidatorFactory.create()
-        parsed_access_token = validate_access_token(access_token)
+        parsed_id_token = self.validate_id_token(id_token)
+        parsed_access_token = self.validate_access_token(access_token)
 
         # TODO: Store tokens?
 
