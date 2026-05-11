@@ -1,3 +1,4 @@
+from abc import ABCMeta, abstractmethod
 from typing import Any
 
 import httpx
@@ -61,8 +62,53 @@ class IdTokenMissingError(TokenResponseError): ...
 class AccessTokenMissingError(TokenResponseError): ...
 
 
+class TokenRetrieverInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, auth_code: str, redirect_uri: str) -> tuple[str, str]: ...
+
+
+class TokenRetriever(TokenRetrieverInterface):
+    def __call__(self, auth_code: str, redirect_uri: str) -> tuple[str, str]:
+        with httpx.Client(http2=True) as client:
+            response = client.post(
+                settings.RFC9068_TOKEN_URL,
+                data={
+                    "client_id": settings.RFC9068_CLIENT_ID,
+                    "client_secret": settings.RFC9068_CLIENT_SECRET,
+                    "grant_type": "authorization_code",
+                    "code": auth_code,
+                    "redirect_uri": redirect_uri,
+                    "scope": settings.RFC9068_SCOPE or "openid profile email",
+                },
+            )
+
+        # Raise exception if status not 2xx
+        response.raise_for_status()
+
+        response_body = response.json()
+
+        id_token = response_body.get("id_token")
+        access_token = response_body.get("access_token")
+
+        # Validate response
+        if id_token is None:
+            msg = "Expected id_token in response"
+            raise IdTokenMissingError(msg)
+
+        if access_token is None:
+            msg = "Expected access_token in response"
+            raise AccessTokenMissingError(msg)
+
+        return id_token, access_token
+
+
 class OIDCAuthenticationBackend(ModelBackend):
     UserModel = get_user_model()
+    get_tokens: TokenRetrieverInterface
+
+    def __init__(self):
+        super()
+        self.get_tokens = TokenRetriever()
 
     @override
     def authenticate(
@@ -82,38 +128,14 @@ class OIDCAuthenticationBackend(ModelBackend):
         if request is None:
             return None
 
-        # Get auth code from query params
         auth_code = request.GET.get("code")
+        if auth_code is None:
+            return None
 
-        # Get tokens
-        with httpx.Client(http2=True) as client:
-            response = client.post(
-                settings.RFC9068_TOKEN_URL,
-                data={
-                    "client_id": settings.RFC9068_CLIENT_ID,
-                    "client_secret": settings.RFC9068_CLIENT_SECRET,
-                    "grant_type": "authorization_code",
-                    "code": auth_code,
-                    "redirect_uri": request.build_absolute_uri(reverse("oidc_authentication_callback")),
-                    "scope": settings.RFC9068_SCOPE or "openid profile email",
-                },
-            )
-
-        # Raise exception if status not 2xx
-        response.raise_for_status()
-
-        response_body = response.json()
-
-        # Validate response
-        id_token = response_body.get("id_token")
-        if id_token is None:
-            msg = "Expected id_token in response"
-            raise IdTokenMissingError(msg)
-
-        access_token = response_body.get("access_token")
-        if access_token is None:
-            msg = "Expected access_token in response"
-            raise AccessTokenMissingError(msg)
+        id_token, access_token = self.get_tokens(
+            auth_code,
+            request.build_absolute_uri(reverse("oidc_authentication_callback"))
+        )
 
         # Validate id token
         validate_id_token = IDTokenValidatorFactory.create(
