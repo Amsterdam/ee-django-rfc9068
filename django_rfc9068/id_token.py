@@ -7,7 +7,7 @@ from typing import Literal
 
 from jwt import InvalidSignatureError as PyJWTInvalidSignatureError
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, BaseModel, StrictInt, StrictStr
+from pydantic import AnyHttpUrl, BaseModel, EmailStr, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
     Padder,
@@ -55,7 +55,7 @@ class Payload(BaseModel):
     aud: StrictStr | list[StrictStr]
     exp: StrictInt
     iat: StrictInt
-    email: StrictStr
+    email: EmailStr
     auth_time: StrictInt | None = None
     nonce: StrictStr | None = None
     acr: StrictStr | None = None
