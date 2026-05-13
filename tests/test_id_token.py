@@ -1,7 +1,6 @@
 import base64
 import json
-
-from django.test import TestCase
+from unittest import TestCase
 
 from django_rfc9068.id_token import (
     HeaderParser,
@@ -457,3 +456,141 @@ class TestPayloadParser(TestCase):
 
         self.assertIn("""email
   value is not a valid email address: An email address must have an @-sign.""", str(context.exception))
+
+    def test_payload_parser_fails_when_auth_time_is_string(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": "1778662721",
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""auth_time
+  Input should be a valid integer""", str(context.exception))
+
+    def test_payload_parser_fails_when_nonce_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": 1234,
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""nonce
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_acr_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": 1,
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""acr
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_amr_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": 1234,
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""amr
+  Input should be a valid array""", str(context.exception))
+
+    def test_payload_parser_fails_when_amr_is_integer_list(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": [1234],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""amr.0
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_azp_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": 1234,
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""azp
+  Input should be a valid string""", str(context.exception))
