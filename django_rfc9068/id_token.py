@@ -15,8 +15,11 @@ from rfc9068.parser import (
     SignatureParser,
     SignatureParserInterface,
 )
-from rfc9068.signature import PyJwtJWKResolver, SignatureValidatorInterface, \
-    PyJwtSignatureValidator
+from rfc9068.signature import (
+    PyJwtJWKResolver,
+    PyJwtSignatureValidator,
+    SignatureValidatorInterface,
+)
 
 logger = logging.getLogger(__name__)
 
