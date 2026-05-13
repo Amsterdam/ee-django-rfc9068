@@ -5,17 +5,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Literal
 
-from jwt import InvalidSignatureError as PyJWTInvalidSignatureError
 from jwt import PyJWKClient, PyJWS
 from pydantic import AnyHttpUrl, BaseModel, EmailStr, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
+    BaseJWTHeader,
     Padder,
     PadderInterface,
     SignatureParser,
     SignatureParserInterface,
 )
-from rfc9068.signature import JWKResolverInterface, PyJwtJWKResolver
+from rfc9068.signature import PyJwtJWKResolver, SignatureValidatorInterface, \
+    PyJwtSignatureValidator
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +30,6 @@ class InvalidHeaderError(InvalidTokenError): ...
 class InvalidPayloadError(InvalidTokenError): ...
 
 
-class InvalidSignatureError(InvalidTokenError): ...
-
-
 class InvalidIssuerError(InvalidPayloadError): ...
 
 
@@ -41,7 +39,7 @@ class InvalidAudienceError(InvalidPayloadError): ...
 class ExpiredTokenError(InvalidPayloadError): ...
 
 
-class JWTHeader(BaseModel):
+class JWTHeader(BaseJWTHeader):
     typ: Literal["JWT"]
     alg: Literal["RS256"]
     kid: StrictStr
@@ -146,50 +144,6 @@ class IDTokenParser(IDTokenParserInterface):
             raw_payload,
             decoded_signature,
         )
-
-
-class SignatureValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(
-        self,
-        header: JWTHeader,
-        raw_header: str,
-        raw_payload: str,
-        signature: bytes,
-        algorithms: Sequence[str],
-    ) -> None:
-        """Implementations should raise InvalidSignatureError if invalid."""
-
-
-class PyJwtSignatureValidator(SignatureValidatorInterface):
-    _get_signing_key: JWKResolverInterface
-    _jws: PyJWS
-
-    def __init__(self, jwk_resolver: JWKResolverInterface, jws: PyJWS) -> None:
-        self._get_signing_key = jwk_resolver
-        self._jws = jws
-
-    def __call__(
-        self,
-        header: JWTHeader,
-        raw_header: str,
-        raw_payload: str,
-        signature: bytes,
-        algorithms: Sequence[str],
-    ) -> None:
-        signing_key = self._get_signing_key(header.kid)
-
-        try:
-            self._jws._verify_signature(  # noqa: SLF001
-                f"{raw_header}.{raw_payload}".encode(),
-                header.model_dump(),
-                signature,
-                signing_key,
-                algorithms,
-            )
-        except PyJWTInvalidSignatureError as e:
-            msg = "Invalid signature, the token may have been tampered with!"
-            raise InvalidSignatureError(msg) from e
 
 
 class IssuerValidatorInterface(metaclass=ABCMeta):
