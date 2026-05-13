@@ -7,7 +7,7 @@ from typing import Literal
 
 from jwt import InvalidSignatureError as PyJWTInvalidSignatureError
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, BaseModel
+from pydantic import AnyHttpUrl, BaseModel, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
     Padder,
@@ -44,23 +44,23 @@ class ExpiredTokenError(InvalidPayloadError): ...
 class JWTHeader(BaseModel):
     typ: Literal["JWT"]
     alg: Literal["RS256"]
-    kid: str
+    kid: StrictStr
 
 
 class Payload(BaseModel):
     model_config = {"extra": "allow"}
 
     iss: AnyHttpUrl
-    sub: str
-    aud: str | list[str]
-    exp: int
-    iat: int
-    email: str
-    auth_time: int | None = None
-    nonce: str | None = None
-    acr: str | None = None
-    amr: list[str] | None = None
-    azp: str | None = None
+    sub: StrictStr
+    aud: StrictStr | list[StrictStr]
+    exp: StrictInt
+    iat: StrictInt
+    email: StrictStr
+    auth_time: StrictInt | None = None
+    nonce: StrictStr | None = None
+    acr: StrictStr | None = None
+    amr: list[StrictStr] | None = None
+    azp: StrictStr | None = None
 
 
 @dataclass
