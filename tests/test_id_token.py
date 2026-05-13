@@ -3,7 +3,14 @@ import json
 
 from django.test import TestCase
 
-from django_rfc9068.id_token import HeaderParser, InvalidHeaderError
+from django_rfc9068.id_token import (
+    HeaderParser,
+    InvalidHeaderError,
+    InvalidPayloadError,
+    JWTHeader,
+    Payload,
+    PayloadParser,
+)
 
 
 class TestHeaderParser(TestCase):
@@ -15,7 +22,8 @@ class TestHeaderParser(TestCase):
             json.dumps({"typ": "JWT", "alg": "RS256", "kid": "1234"}).encode(),
         )
 
-        self.parse(header.decode())
+        parsed_header = self.parse(header.decode())
+        self.assertIsInstance(parsed_header, JWTHeader)
 
     def test_header_parser_fails_when_header_is_empty(self) -> None:
         header = base64.urlsafe_b64encode(
@@ -97,3 +105,355 @@ class TestHeaderParser(TestCase):
 
         self.assertIn("""kid
   Field required""", str(context.exception))
+
+
+class TestPayloadParser(TestCase):
+    def setUp(self) -> None:
+        self.parse = PayloadParser()
+
+    def test_payload_parser_all_fields_multiple_audiences(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": ["our_audience", "another_audience"],
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        parsed_payload = self.parse(payload.decode())
+        self.assertIsInstance(parsed_payload, Payload)
+
+    def test_payload_parser_all_fields_single_audience(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+            }).encode(),
+        )
+
+        parsed_payload = self.parse(payload.decode())
+        self.assertIsInstance(parsed_payload, Payload)
+
+    def test_payload_parser_minimum_fields_single_audience(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        parsed_payload = self.parse(payload.decode())
+        self.assertIsInstance(parsed_payload, Payload)
+
+    def test_payload_parser_accepts_extra_fields(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+                "auth_time": 1778662721,
+                "nonce": "noncense",
+                "acr": "1",
+                "amr": ["mfa", "otp"],
+                "azp": "django-rfc9068",
+                "unspecified": "unspecified",
+                "extra": "extra",
+            }).encode(),
+        )
+
+        parsed_payload = self.parse(payload.decode())
+        self.assertIsInstance(parsed_payload, Payload)
+
+    def test_payload_parser_fails_when_iss_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""iss
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_iss_is_not_url(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "arbitrary value",
+                "sub": "1234",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""iss
+  Input should be a valid URL, relative URL without a base""", str(context.exception))
+
+    def test_payload_parser_fails_when_sub_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""sub
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_sub_is_incorrect_type(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": 1234,
+                "aud": "our_audience",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""sub
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_aud_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "sub": "1234",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""aud
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_aud_type_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": 1234,
+                "sub": "1234",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""aud.str
+  Input should be a valid string""", str(context.exception))
+        self.assertIn("""aud.list[str]
+  Input should be a valid array""", str(context.exception))
+
+    def test_payload_parser_fails_when_aud_type_is_integer_list(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": [1234],
+                "sub": "1234",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""aud.str
+  Input should be a valid string""", str(context.exception))
+        self.assertIn("""aud.list[str].0
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_aud_type_is_mixed_type_list(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": [1234, "our_adience"],
+                "sub": "1234",
+                "exp": 1778663020,
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""aud.str
+  Input should be a valid string""", str(context.exception))
+        self.assertIn("""aud.list[str].0
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_exp_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""exp
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_exp_is_string(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": "1778662720",
+                "iat": 1778662720,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""exp
+  Input should be a valid integer""", str(context.exception))
+
+    def test_payload_parser_fails_when_iat_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": 1778662799,
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""iat
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_iat_is_string(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": 1778662799,
+                "iat": "1778662720",
+                "email": "me@example.com",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""iat
+  Input should be a valid integer""", str(context.exception))
+
+    def test_payload_parser_fails_when_email_is_missing(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": 1778662799,
+                "iat": 1778662720,
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""email
+  Field required""", str(context.exception))
+
+    def test_payload_parser_fails_when_email_is_integer(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": 1778662799,
+                "iat": 1778662720,
+                "email": 1234,
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""email
+  Input should be a valid string""", str(context.exception))
+
+    def test_payload_parser_fails_when_email_is_not_valid(self) -> None:
+        payload = base64.urlsafe_b64encode(
+            json.dumps({
+                "iss": "https://example.com",
+                "aud": ["our_adience"],
+                "sub": "1234",
+                "exp": 1778662799,
+                "iat": 1778662720,
+                "email": "hello",
+            }).encode(),
+        )
+
+        with self.assertRaises(InvalidPayloadError) as context:
+            self.parse(payload.decode())
+
+        self.assertIn("""email
+  value is not a valid email address: An email address must have an @-sign.""", str(context.exception))
