@@ -1,14 +1,21 @@
 import base64
 import json
 from unittest import TestCase
+from unittest.mock import Mock
+
+from rfc9068.parser import PadderInterface, SignatureParserInterface
 
 from django_rfc9068.id_token import (
     HeaderParser,
+    HeaderParserInterface,
+    IDTokenParser,
     InvalidHeaderError,
     InvalidPayloadError,
     JWTHeader,
+    ParsedIDToken,
     Payload,
     PayloadParser,
+    PayloadParserInterface,
 )
 
 
@@ -594,3 +601,25 @@ class TestPayloadParser(TestCase):
 
         self.assertIn("""azp
   Input should be a valid string""", str(context.exception))
+
+
+class TestIDTokenParser(TestCase):
+    def setUp(self) -> None:
+        self.padder = Mock(PadderInterface)
+        self.header_parser = Mock(HeaderParserInterface)
+        self.payload_parser = Mock(PayloadParserInterface)
+        self.signature_parser = Mock(SignatureParserInterface)
+        self.parse = IDTokenParser(
+            self.padder,
+            self.header_parser,
+            self.payload_parser,
+            self.signature_parser,
+        )
+
+    def test_id_token_parser(self) -> None:
+        parsed_id_token = self.parse("0.1.2")
+        self.assertIsInstance(parsed_id_token, ParsedIDToken)
+        assert self.padder.call_count == 3
+        assert self.header_parser.call_count == 1
+        assert self.payload_parser.call_count == 1
+        assert self.signature_parser.call_count == 1
