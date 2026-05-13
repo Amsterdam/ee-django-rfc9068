@@ -2,11 +2,10 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Literal
 
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, BaseModel, EmailStr, StrictInt, StrictStr
+from pydantic import AnyHttpUrl, EmailStr, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
     BaseJWTHeader,
@@ -14,6 +13,15 @@ from rfc9068.parser import (
     PadderInterface,
     SignatureParser,
     SignatureParserInterface,
+)
+from rfc9068.payload import (
+    AudienceValidator,
+    AudienceValidatorInterface,
+    BasePayload,
+    ExpirationValidator,
+    ExpirationValidatorInterface,
+    IssuerValidator,
+    IssuerValidatorInterface,
 )
 from rfc9068.signature import (
     PyJwtJWKResolver,
@@ -48,7 +56,7 @@ class JWTHeader(BaseJWTHeader):
     kid: StrictStr
 
 
-class Payload(BaseModel):
+class Payload(BasePayload):
     model_config = {"extra": "allow"}
 
     iss: AnyHttpUrl
@@ -147,55 +155,6 @@ class IDTokenParser(IDTokenParserInterface):
             raw_payload,
             decoded_signature,
         )
-
-
-class IssuerValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload, expected_issuer: str) -> None:
-        """Implementations should raise InvalidIssuerError if invalid."""
-
-
-class IssuerValidator(IssuerValidatorInterface):
-    def __call__(self, claims: Payload, expected_issuer: str) -> None:
-        issuer = str(claims.iss)
-
-        if issuer != expected_issuer:
-            msg = f"Expected issuer '{expected_issuer}', got '{issuer}'!"
-            raise InvalidIssuerError(msg)
-
-
-class AudienceValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload, expected_audience: str) -> None:
-        """Implementations should raise InvalidAudienceError if invalid."""
-
-
-class AudienceValidator(AudienceValidatorInterface):
-    def __call__(self, claims: Payload, expected_audience: str) -> None:
-        audience = claims.aud
-        if isinstance(audience, str) and audience != expected_audience:
-            msg = f"Expected audience '{expected_audience}', got '{audience}'!"
-            raise InvalidAudienceError(msg)
-
-        if expected_audience not in audience:
-            msg = (f"Expected audience '{expected_audience}' not in "
-                   f"'{', '.join(aud for aud in audience)}'")
-            raise InvalidAudienceError(msg)
-
-
-class ExpirationValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload) -> None:
-        """Implementations should raise ExpiredTokenError if invalid."""
-
-
-class ExpirationValidator(ExpirationValidatorInterface):
-    def __call__(self, claims: Payload) -> None:
-        now = datetime.now(UTC).timestamp()
-        exp = claims.exp
-        if exp <= now:
-            msg = "The token is expired!"
-            raise ExpiredTokenError(msg)
 
 
 class IDTokenValidatorInterface(metaclass=ABCMeta):
