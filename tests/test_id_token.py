@@ -3,12 +3,21 @@ import json
 from unittest import TestCase
 from unittest.mock import Mock
 
+from rfc9068 import (
+    AudienceValidatorInterface,
+    ExpirationValidatorInterface,
+    IssuerValidatorInterface,
+    SignatureValidatorInterface,
+)
 from rfc9068.parser import PadderInterface, SignatureParserInterface
 
 from django_rfc9068.id_token import (
     HeaderParser,
     HeaderParserInterface,
     IDTokenParser,
+    IDTokenParserInterface,
+    IDTokenValidator,
+    IDTokenValidatorFactory,
     InvalidHeaderError,
     InvalidPayloadError,
     JWTHeader,
@@ -623,3 +632,45 @@ class TestIDTokenParser(TestCase):
         assert self.header_parser.call_count == 1
         assert self.payload_parser.call_count == 1
         assert self.signature_parser.call_count == 1
+
+
+class TestIDTokenValidator(TestCase):
+    def setUp(self) -> None:
+        self.id_token_parser = Mock(IDTokenParserInterface)
+        self.signature_validator = Mock(SignatureValidatorInterface)
+        self.issuer_validator = Mock(IssuerValidatorInterface)
+        self.audience_validator = Mock(AudienceValidatorInterface)
+        self.expiration_validator = Mock(ExpirationValidatorInterface)
+        self.algorithms = ["RS256"]
+        self.issuer = "https://example.com"
+        self.audience = "some_audience"
+        self.validate = IDTokenValidator(
+            self.id_token_parser,
+            self.signature_validator,
+            self.issuer_validator,
+            self.audience_validator,
+            self.expiration_validator,
+            self.algorithms,
+            self.issuer,
+            self.audience,
+        )
+
+    def test_id_token_parser(self) -> None:
+        id_token = ParsedIDToken(Mock(JWTHeader), "raw_header", Mock(Payload), "raw_payload", b"signature")
+        self.id_token_parser.return_value = id_token
+
+        parsed_id_token = self.validate("my_id_token")
+
+        self.assertIs(id_token, parsed_id_token)
+
+        self.id_token_parser.assert_called()
+        self.signature_validator.assert_called()
+        self.issuer_validator.assert_called()
+        self.audience_validator.assert_called()
+        self.expiration_validator.assert_called()
+
+
+class TestIDTokenValidatorFactory(TestCase):
+    def test_factory_produces_validator(self) -> None:
+        validator = IDTokenValidatorFactory.create("https://example.com", "audience", "https://example.com/keys")
+        self.assertIsInstance(validator, IDTokenValidator)
