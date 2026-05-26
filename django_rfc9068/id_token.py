@@ -59,11 +59,6 @@ class JWTHeader(BaseJWTHeader):
 class Payload(BasePayload):
     model_config = {"extra": "allow"}
 
-    iss: AnyHttpUrl
-    sub: StrictStr
-    aud: StrictStr | list[StrictStr]
-    exp: StrictInt
-    iat: StrictInt
     email: EmailStr
     auth_time: StrictInt | None = None
     nonce: StrictStr | None = None
