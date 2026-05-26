@@ -26,3 +26,6 @@ extend-exclude = ["tests/settings.py"]
 [tool.ruff.lint]
 select = ["ALL"]
 ignore = ["D100", "D101", "D102", "D103", "D104", "D107", "D205", "D400", "D401", "D415", "PLR0913", "PT009"]
+
+[tool.uv.sources]
+rfc9068 = { git = "https://github.com/Amsterdam/ee-rfc9068-python-access-token-validator", branch = "chore/generic-signature-validation" }
