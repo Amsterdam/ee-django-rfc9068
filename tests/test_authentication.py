@@ -1,19 +1,24 @@
 from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AbstractUser
+from django.http import HttpRequest
 from django.test import TestCase
 from httpx import Client, HTTPStatusError, Request, Response
-from rfc9068 import ParsedAccessToken
+from rfc9068 import ParsedAccessToken, RFC9068AccessTokenValidatorInterface
 from rfc9068.parser import BaseJWTHeader
 from rfc9068.payload import Payload as AccessTokenPayload
 
 from django_rfc9068.authentication import (
     AccessTokenMissingError,
     IdTokenMissingError,
+    OIDCAuthenticationBackend,
     TokenRetriever,
+    TokenRetrieverInterface,
     UserCreatorOrUpdater,
+    UserCreatorOrUpdaterInterface,
 )
-from django_rfc9068.id_token import JWTHeader, ParsedIDToken
+from django_rfc9068.id_token import IDTokenValidatorInterface, JWTHeader, ParsedIDToken
 from django_rfc9068.id_token import Payload as IDTokenPayload
 
 UserModel = get_user_model()
@@ -132,3 +137,45 @@ class TestUserCreatorOrUpdater(TestCase):
         self.assertEqual(user.pk, updated_user.pk)
         self.assertEqual(updated_user.username, self.user_id)
         self.assertEqual(updated_user.email, self.user_email)
+
+
+class TestOIDCAuthenticationBackend(TestCase):
+    def setUp(self) -> None:
+        self.backend = OIDCAuthenticationBackend()
+        self.backend.get_tokens = Mock(TokenRetrieverInterface)
+        self.backend.create_or_update_user = Mock(UserCreatorOrUpdaterInterface)
+        self.backend.validate_id_token = Mock(IDTokenValidatorInterface)
+        self.backend.validate_access_token = Mock(RFC9068AccessTokenValidatorInterface)
+
+    def test_returns_none_when_request_is_none(self) -> None:
+        user = self.backend.authenticate(None)
+        self.assertIsNone(user)
+
+    def test_returns_none_when_auth_code_is_missing_from_request(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {}
+
+        user = self.backend.authenticate(request)
+        self.assertIsNone(user)
+
+    def test_returns_none_when_auth_code_is_none(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"code": None}
+
+        user = self.backend.authenticate(request)
+        self.assertIsNone(user)
+
+    def test_returns_user_if_all_is_well(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"code": "supersecretauthcode"}
+        self.backend.get_tokens.return_value = ("id_token", "access_token")
+        user_mock = Mock(AbstractUser)
+        self.backend.create_or_update_user.return_value = user_mock
+
+        user = self.backend.authenticate(request)
+
+        self.assertIs(user, user_mock)
+        self.backend.get_tokens.assert_called_once()
+        self.backend.validate_id_token.assert_called_once()
+        self.backend.validate_access_token.assert_called_once()
+        self.backend.create_or_update_user.assert_called_once()
