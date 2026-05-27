@@ -141,7 +141,7 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
         except UserModel.DoesNotExist:
             # Create
             user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
-                parsed_id_token.payload.sub,
+                parsed_access_token.payload.sub,
                 email=parsed_id_token.payload.email,
             )
 
