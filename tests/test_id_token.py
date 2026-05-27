@@ -3,6 +3,8 @@ import json
 from unittest import TestCase
 from unittest.mock import Mock
 
+import httpx
+from django.conf import settings
 from rfc9068 import (
     AudienceValidatorInterface,
     ExpirationValidatorInterface,
@@ -674,3 +676,34 @@ class TestIDTokenValidatorFactory(TestCase):
     def test_factory_produces_validator(self) -> None:
         validator = IDTokenValidatorFactory.create("https://example.com", "audience", "https://example.com/keys")
         self.assertIsInstance(validator, IDTokenValidator)
+
+
+class TestIDTokenValidatorIntegration(TestCase):
+    def setUp(self) -> None:
+        self.validate = IDTokenValidatorFactory.create(
+            "http://keycloak:8002/realms/django-rfc9068",
+            "django-rfc9068",
+            "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+        )
+
+    def test_validation_passes_with_real_token(self) -> None:
+        with httpx.Client(http2=True) as client:
+            response = client.post(
+                settings.RFC9068_TOKEN_URL,
+                data={
+                    "client_id": settings.RFC9068_CLIENT_ID,
+                    "client_secret": settings.RFC9068_CLIENT_SECRET,
+                    "grant_type": "password",
+                    "username": "user",
+                    "password": "user",
+                    "scope": settings.RFC9068_SCOPE or "openid profile email",
+                },
+            )
+
+        # Raise exception if status not 2xx
+        response.raise_for_status()
+
+        response_body = response.json()
+
+        parsed_id_token = self.validate(response_body.get("id_token"))
+        self.assertIsInstance(parsed_id_token, ParsedIDToken)
