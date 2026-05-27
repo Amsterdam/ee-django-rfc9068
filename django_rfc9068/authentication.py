@@ -2,13 +2,13 @@ import logging
 from abc import ABCMeta, abstractmethod
 from typing import Any
 
-import httpx
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.models import AbstractBaseUser
 from django.http.request import HttpRequest
 from django.urls import reverse
+from httpx import Client
 from jwt.api_jws import PyJWS
 from jwt.jwks_client import PyJWKClient
 from rfc9068 import (
@@ -77,9 +77,14 @@ class TokenRetrieverInterface(metaclass=ABCMeta):
 
 
 class TokenRetriever(TokenRetrieverInterface):
+    client: Client
+
+    def __init__(self, client: Client) -> None:
+        self.client = client
+
     def __call__(self, auth_code: str, redirect_uri: str) -> tuple[str, str]:
-        with httpx.Client(http2=True) as client:
-            response = client.post(
+        try:
+            response = self.client.post(
                 settings.RFC9068_TOKEN_URL,
                 data={
                     "client_id": settings.RFC9068_CLIENT_ID,
@@ -90,6 +95,8 @@ class TokenRetriever(TokenRetrieverInterface):
                     "scope": settings.RFC9068_SCOPE or "openid profile email",
                 },
             )
+        finally:
+            self.client.close()
 
         # Raise exception if status not 2xx
         response.raise_for_status()
@@ -149,7 +156,7 @@ class OIDCAuthenticationBackend(ModelBackend):
 
     def __init__(self):
         super()
-        self.get_tokens = TokenRetriever()
+        self.get_tokens = TokenRetriever(Client(http2=True))
         self.create_or_update_user = UserCreatorOrUpdater()
         self.validate_id_token = IDTokenValidatorFactory.create(
             settings.RFC9068_ISSUER,
