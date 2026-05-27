@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, EmailStr, StrictInt, StrictStr
+from pydantic import EmailStr, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
     BaseJWTHeader,
