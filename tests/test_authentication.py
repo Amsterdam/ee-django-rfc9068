@@ -1,9 +1,10 @@
+from unittest import TestCase
 from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser
 from django.http import HttpRequest
-from django.test import TestCase
+from django.test import TransactionTestCase
 from httpx import Client, HTTPStatusError, Request, Response
 from rfc9068 import ParsedAccessToken, RFC9068AccessTokenValidatorInterface
 from rfc9068.parser import BaseJWTHeader
@@ -82,7 +83,7 @@ class TestTokenRetriever(TestCase):
         self.assertEqual(retrieved_id_token, id_token)
 
 
-class TestUserCreatorOrUpdater(TestCase):
+class TestUserCreatorOrUpdater(TransactionTestCase):
     def setUp(self) -> None:
         self.user_id = "hellowitsme"
         self.user_email = "me@example.com"
