@@ -683,7 +683,7 @@ class TestIDTokenValidatorIntegration(TestCase):
         self.validate = IDTokenValidatorFactory.create(
             "http://keycloak:8002/realms/django-rfc9068",
             "django-rfc9068",
-            "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+            "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/certs",
         )
 
     def test_validation_passes_with_real_token(self) -> None:
