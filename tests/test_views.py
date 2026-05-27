@@ -28,7 +28,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
     def setUp(self) -> None:
         self.user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
             "user",
-            password="user",
+            password="user",  # noqa: S106
             email="someoneelse@example.com",
         )
         self.path = reverse("oidc_authentication_callback")
@@ -60,7 +60,11 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         self.user.save()
         self.client.force_login(self.user)
 
-        with patch.object(OIDCAuthenticationBackend, "authenticate", return_value=self.user):
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
             response = self.client.get(self.path)
 
         self.assertIsInstance(response, HttpResponseRedirect)
@@ -73,7 +77,11 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         session["oidc_login_next"] = "/admin"
         session.save()
 
-        with patch.object(OIDCAuthenticationBackend, "authenticate", return_value=self.user):
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
             response = self.client.get(self.path)
 
         self.assertIsInstance(response, HttpResponseRedirect)
@@ -83,7 +91,11 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
     def test_redirects_to_default_url_if_there_is_no_next_url(self) -> None:
         self.client.force_login(self.user)
 
-        with patch.object(OIDCAuthenticationBackend, "authenticate", return_value=self.user):
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
             response = self.client.get(self.path)
 
         self.assertIsInstance(response, HttpResponseRedirect)

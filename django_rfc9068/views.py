@@ -20,13 +20,16 @@ class OIDCAuthenticationRequestView(View):
         request.session["oidc_login_next"] = request.GET.get("next")
         request.session.save()
 
-        logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key}, {request.session['oidc_login_next']}")
+        logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key},"
+                     f" {request.session['oidc_login_next']}")
 
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
             "client_id": settings.RFC9068_CLIENT_ID,
-            "redirect_uri": request.build_absolute_uri(reverse("oidc_authentication_callback")),
+            "redirect_uri": request.build_absolute_uri(
+                reverse("oidc_authentication_callback"),
+            ),
         }
         query = urlencode(parameters)
         redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
@@ -41,7 +44,7 @@ class OIDCAuthenticationCallbackView(View):
         if request.GET.get("error") is not None:
             if request.user.is_authenticated:
                 auth.logout(request)
-            assert not request.user.is_authenticated
+            assert not request.user.is_authenticated  # noqa: S101
 
             return HttpResponseRedirect("/")
 
@@ -49,10 +52,12 @@ class OIDCAuthenticationCallbackView(View):
 
         if user is not None and user.is_active:
             next_url = request.session.get("oidc_login_next", "/")
-            # TODO: Make sure the next url is safe, since it is derived from user data (url_has_allowed_host_and_scheme)
+            # TODO: Make sure the next url is safe, since it is derived from user
+            #       data url_has_allowed_host_and_scheme
 
-            # We need to call login() in order for the user id to be stored in the session,
-            # if we don't there is no way to know which user belongs to the session in the following requests.
+            # We need to call login() in order for the user id to be stored in the
+            # session, if we don't there is no way to know which user belongs to
+            # the session in the following requests.
             auth.login(request, user)
 
             return HttpResponseRedirect(next_url)

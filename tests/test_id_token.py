@@ -472,8 +472,11 @@ class TestPayloadParser(TestCase):
         with self.assertRaises(InvalidPayloadError) as context:
             self.parse(payload.decode())
 
-        self.assertIn("""email
-  value is not a valid email address: An email address must have an @-sign.""", str(context.exception))
+        self.assertIn(
+            "email value is not a valid email "
+            "address: An email address must have an @-sign.",
+            str(context.exception),
+        )
 
     def test_payload_parser_fails_when_auth_time_is_string(self) -> None:
         payload = base64.urlsafe_b64encode(
@@ -630,10 +633,10 @@ class TestIDTokenParser(TestCase):
     def test_id_token_parser(self) -> None:
         parsed_id_token = self.parse("0.1.2")
         self.assertIsInstance(parsed_id_token, ParsedIDToken)
-        assert self.padder.call_count == 3
-        assert self.header_parser.call_count == 1
-        assert self.payload_parser.call_count == 1
-        assert self.signature_parser.call_count == 1
+        self.assertEqual(self.padder.call_count, 3)
+        self.assertEqual(self.header_parser.call_count, 1)
+        self.assertEqual(self.payload_parser.call_count, 1)
+        self.assertEqual(self.signature_parser.call_count, 1)
 
 
 class TestIDTokenValidator(TestCase):
@@ -658,7 +661,13 @@ class TestIDTokenValidator(TestCase):
         )
 
     def test_id_token_parser(self) -> None:
-        id_token = ParsedIDToken(Mock(JWTHeader), "raw_header", Mock(Payload), "raw_payload", b"signature")
+        id_token = ParsedIDToken(
+            Mock(JWTHeader),
+            "raw_header",
+            Mock(Payload),
+            "raw_payload",
+            b"signature",
+        )
         self.id_token_parser.return_value = id_token
 
         parsed_id_token = self.validate("my_id_token")

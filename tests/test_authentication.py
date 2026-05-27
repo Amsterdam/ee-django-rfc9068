@@ -41,7 +41,11 @@ class TestTokenRetriever(TestCase):
         self.client.close.assert_called_once()
 
     def test_when_response_status_is_not_2xx_exception_is_raised(self) -> None:
-        error = HTTPStatusError("Test error", request=Mock(Request), response=Mock(Response))
+        error = HTTPStatusError(
+            "Test error",
+            request=Mock(Request),
+            response=Mock(Response),
+        )
         response = Mock(Response)
         response.raise_for_status.side_effect = error
         self.client.post.return_value = response
@@ -68,8 +72,8 @@ class TestTokenRetriever(TestCase):
             self.retrieve_tokens("auth_code", "redirect_uri")
 
     def test_token_retriever_can_retrieve_tokens(self) -> None:
-        access_token = "thisisanaccesstoken"
-        id_token = "thisisanidtoken"
+        access_token = "thisisanaccesstoken"  # noqa: S105
+        id_token = "thisisanidtoken"  # noqa: S105
         response = Mock(Response)
         response.json.return_value = {
             "access_token": access_token,
@@ -77,7 +81,8 @@ class TestTokenRetriever(TestCase):
         }
         self.client.post.return_value = response
 
-        retrieved_id_token, retrieved_access_token = self.retrieve_tokens("auth_code", "redirect_uri")
+        retrieved_id_token, retrieved_access_token = (
+            self.retrieve_tokens("auth_code", "redirect_uri"))
 
         self.assertEqual(retrieved_access_token, access_token)
         self.assertEqual(retrieved_id_token, id_token)

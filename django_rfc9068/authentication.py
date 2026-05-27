@@ -154,7 +154,7 @@ class OIDCAuthenticationBackend(ModelBackend):
     validate_id_token: IDTokenValidatorInterface
     validate_access_token: RFC9068AccessTokenValidatorInterface
 
-    def __init__(self):
+    def __init__(self) -> None:
         super()
         self.get_tokens = TokenRetriever(Client(http2=True))
         self.create_or_update_user = UserCreatorOrUpdater()
