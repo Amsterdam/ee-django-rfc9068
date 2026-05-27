@@ -19,7 +19,9 @@ class OIDCAuthenticationRequestView(View):
         # TODO: Add PKCE support
         request.session["oidc_login_next"] = request.GET.get("next")
         request.session.save()
+
         logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key}, {request.session['oidc_login_next']}")
+
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
@@ -52,7 +54,7 @@ class OIDCAuthenticationCallbackView(View):
             # TODO: Make sure the next url is safe, since it is derived from user data (url_has_allowed_host_and_scheme)
 
             # We need to call login() in order for the user id to be stored in the session,
-            # if we don't there is no way to know which user belongs to the session in the next requests.
+            # if we don't there is no way to know which user belongs to the session in the following requests.
             auth.login(request, user)
 
             return HttpResponseRedirect(next_url)
