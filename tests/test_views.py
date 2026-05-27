@@ -15,7 +15,7 @@ class TestOIDCAuthenticationRequestView(SimpleTestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
-            response.url,
+            response.url,  # ty: ignore[unresolved-attribute]
             "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
             "?response_type=code"
             "&scope=openid+profile+email"
@@ -43,7 +43,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")
+        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
 
     def test_redirects_on_error(self) -> None:
         response = self.client.get(
@@ -53,7 +53,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")
+        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
 
     def test_redirects_when_user_is_not_active(self) -> None:
         self.user.is_active = False
@@ -65,7 +65,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")
+        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
 
     def test_redirects_to_next_url_if_user_is_active(self) -> None:
         self.client.force_login(self.user)
@@ -78,7 +78,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/admin")
+        self.assertEqual(response.url, "/admin")  # ty: ignore[unresolved-attribute]
 
     def test_redirects_to_default_url_if_there_is_no_next_url(self) -> None:
         self.client.force_login(self.user)
@@ -88,4 +88,4 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")
+        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]

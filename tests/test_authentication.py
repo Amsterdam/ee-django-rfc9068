@@ -88,7 +88,7 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
         self.user_id = "hellowitsme"
         self.user_email = "me@example.com"
         access_token_payload = AccessTokenPayload(
-            iss="http://keycloak:8002/realms/django-rfc9068",
+            iss="http://keycloak:8002/realms/django-rfc9068",  # ty: ignore[invalid-argument-type]
             aud="",
             sub=self.user_id,
             exp=1234,
@@ -104,7 +104,7 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
             b"signature",
         )
         id_token_payload = IDTokenPayload(
-            iss="http://keycloak:8002/realms/django-rfc9068",
+            iss="http://keycloak:8002/realms/django-rfc9068",  # ty: ignore[invalid-argument-type]
             aud="",
             sub=self.user_id,
             exp=1234,
@@ -125,7 +125,7 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
 
         self.assertIsNotNone(user.pk)
         self.assertEqual(user.get_username(), self.user_id)
-        self.assertEqual(user.email, self.user_email)
+        self.assertEqual(user.email, self.user_email)  # ty: ignore[unresolved-attribute]
 
     def test_updates_user_when_it_does_exist(self) -> None:
         user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
@@ -136,8 +136,8 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
         updated_user = self.create_or_update_user(self.access_token, self.id_token)
 
         self.assertEqual(user.pk, updated_user.pk)
-        self.assertEqual(updated_user.username, self.user_id)
-        self.assertEqual(updated_user.email, self.user_email)
+        self.assertEqual(updated_user.username, self.user_id)  # ty: ignore[unresolved-attribute]
+        self.assertEqual(updated_user.email, self.user_email)  # ty: ignore[unresolved-attribute]
 
 
 class TestOIDCAuthenticationBackend(TestCase):
@@ -169,14 +169,14 @@ class TestOIDCAuthenticationBackend(TestCase):
     def test_returns_user_if_all_is_well(self) -> None:
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode"}
-        self.backend.get_tokens.return_value = ("id_token", "access_token")
+        self.backend.get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]
         user_mock = Mock(AbstractUser)
-        self.backend.create_or_update_user.return_value = user_mock
+        self.backend.create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]
 
         user = self.backend.authenticate(request)
 
         self.assertIs(user, user_mock)
-        self.backend.get_tokens.assert_called_once()
-        self.backend.validate_id_token.assert_called_once()
-        self.backend.validate_access_token.assert_called_once()
-        self.backend.create_or_update_user.assert_called_once()
+        self.backend.get_tokens.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.backend.validate_id_token.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.backend.validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.backend.create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]

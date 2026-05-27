@@ -47,8 +47,6 @@ class OIDCAuthenticationCallbackView(View):
 
         user = auth.authenticate(request)
 
-        logger.debug(f"AUTH USER: {user}, AUTHENTICATED: {user.is_authenticated}, ACTIVE: {user.is_active}")
-
         if user is not None and user.is_active:
             next_url = request.session.get("oidc_login_next", "/")
             # TODO: Make sure the next url is safe, since it is derived from user data (url_has_allowed_host_and_scheme)
