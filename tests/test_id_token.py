@@ -473,8 +473,8 @@ class TestPayloadParser(TestCase):
             self.parse(payload.decode())
 
         self.assertIn(
-            "email value is not a valid email "
-            "address: An email address must have an @-sign.",
+            "value is not a valid email address: "
+            "An email address must have an @-sign.",
             str(context.exception),
         )
 
