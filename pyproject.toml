@@ -8,7 +8,7 @@ dependencies = [
     "django>=5.2",
     "httpx[http2]>=0.28.1",
     "pydantic[email]>=2.13.3",
-    "pyjwt[crypto]>=2.10.1",
+    "pyjwt[crypto]>=2.13.0",
     "rfc9068>=1.2.0",
     "typing-extensions>=4.15.0",
 ]
