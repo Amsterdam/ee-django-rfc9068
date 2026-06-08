@@ -9,7 +9,7 @@ dependencies = [
     "httpx[http2]>=0.28.1",
     "pydantic[email]>=2.13.3",
     "pyjwt[crypto]>=2.10.1",
-    "rfc9068>=1.1.0",
+    "rfc9068>=1.2.0",
     "typing-extensions>=4.15.0",
 ]
 
@@ -46,6 +46,3 @@ ignore = [
     "TD002",
     "TD003",
 ]
-
-[tool.uv.sources]
-rfc9068 = { git = "https://github.com/Amsterdam/ee-rfc9068-python-access-token-validator", branch = "chore/generic-signature-validation" }
