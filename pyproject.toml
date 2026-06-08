@@ -17,7 +17,7 @@ dependencies = [
 dev = [
     "coverage>=7.14.1",
     "django-stubs>=6.0.3",
-    "ruff>=0.15.11",
+    "ruff>=0.15.16",
     "ty>=0.0.32",
 ]
 
