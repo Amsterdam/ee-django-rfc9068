@@ -7,14 +7,15 @@ requires-python = ">=3.11,<4.0"
 dependencies = [
     "django>=5.2",
     "httpx[http2]>=0.28.1",
-    "pydantic>=2.13.3",
+    "pydantic[email]>=2.13.3",
     "pyjwt[crypto]>=2.10.1",
-    "rfc9068>=1.1.0",
+    "rfc9068>=1.2.0",
     "typing-extensions>=4.15.0",
 ]
 
 [dependency-groups]
 dev = [
+    "coverage>=7.14.1",
     "django-stubs>=6.0.3",
     "ruff>=0.15.11",
     "ty>=0.0.32",
@@ -25,4 +26,23 @@ extend-exclude = ["tests/settings.py"]
 
 [tool.ruff.lint]
 select = ["ALL"]
-ignore = ["D100", "D101", "D102", "D103", "D104", "D107", "D205", "D400", "D401", "D415", "PLR0913", "PT009"]
+ignore = [
+    "D100",
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D107",
+    "D205",
+    "D400",
+    "D401",
+    "D404",
+    "D415",
+    "FIX002",
+    "G004",
+    "PLR0913",
+    "PT009",
+    "PT027",
+    "TD002",
+    "TD003",
+]

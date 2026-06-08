@@ -7,7 +7,19 @@ from django_rfc9068.views import (
 )
 
 urlpatterns = [
-    path("authenticate/", OIDCAuthenticationRequestView.as_view(), name="oidc_authentication_request"),
-    path("callback/", OIDCAuthenticationCallbackView.as_view(), name="oidc_authentication_callback"),
-    path("logout/", OIDCAuthenticationLogoutView.as_view(), name="oidc_authentication_logout"),
+    path(
+        "authenticate/",
+        OIDCAuthenticationRequestView.as_view(),
+        name="oidc_authentication_request",
+    ),
+    path(
+        "callback/",
+        OIDCAuthenticationCallbackView.as_view(),
+        name="oidc_authentication_callback",
+    ),
+    path(
+        "logout/",
+        OIDCAuthenticationLogoutView.as_view(),
+        name="oidc_authentication_logout",
+    ),
 ]

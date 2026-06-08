@@ -2,20 +2,32 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Literal
 
-from jwt import InvalidSignatureError as PyJWTInvalidSignatureError
 from jwt import PyJWKClient, PyJWS
-from pydantic import AnyHttpUrl, BaseModel
+from pydantic import EmailStr, StrictInt, StrictStr
 from rfc9068.parser import (
     AbstractParser,
+    BaseJWTHeader,
     Padder,
     PadderInterface,
     SignatureParser,
     SignatureParserInterface,
 )
-from rfc9068.signature import JWKResolverInterface, PyJwtJWKResolver
+from rfc9068.payload import (
+    AudienceValidator,
+    AudienceValidatorInterface,
+    BasePayload,
+    ExpirationValidator,
+    ExpirationValidatorInterface,
+    IssuerValidator,
+    IssuerValidatorInterface,
+)
+from rfc9068.signature import (
+    PyJwtJWKResolver,
+    PyJwtSignatureValidator,
+    SignatureValidatorInterface,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,9 +41,6 @@ class InvalidHeaderError(InvalidTokenError): ...
 class InvalidPayloadError(InvalidTokenError): ...
 
 
-class InvalidSignatureError(InvalidTokenError): ...
-
-
 class InvalidIssuerError(InvalidPayloadError): ...
 
 
@@ -41,26 +50,21 @@ class InvalidAudienceError(InvalidPayloadError): ...
 class ExpiredTokenError(InvalidPayloadError): ...
 
 
-class JWTHeader(BaseModel):
+class JWTHeader(BaseJWTHeader):
     typ: Literal["JWT"]
     alg: Literal["RS256"]
-    kid: str
+    kid: StrictStr
 
 
-class Payload(BaseModel):
-    model_config = {"extra": "allow"}
+class Payload(BasePayload):
+    model_config = {"extra": "allow"}  # noqa: RUF012
 
-    iss: AnyHttpUrl
-    sub: str
-    aud: str | list[str]
-    exp: int
-    iat: int
-    email: str
-    auth_time: int | None = None
-    nonce: str | None = None
-    acr: str | None = None
-    amr: list[str] | None = None
-    azp: str | None = None
+    email: EmailStr
+    auth_time: StrictInt | None = None
+    nonce: StrictStr | None = None
+    acr: StrictStr | None = None
+    amr: list[StrictStr] | None = None
+    azp: StrictStr | None = None
 
 
 @dataclass
@@ -146,99 +150,6 @@ class IDTokenParser(IDTokenParserInterface):
             raw_payload,
             decoded_signature,
         )
-
-
-class SignatureValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(
-        self,
-        header: JWTHeader,
-        raw_header: str,
-        raw_payload: str,
-        signature: bytes,
-        algorithms: Sequence[str],
-    ) -> None:
-        """Implementations should raise InvalidSignatureError if invalid."""
-
-
-class PyJwtSignatureValidator(SignatureValidatorInterface):
-    _get_signing_key: JWKResolverInterface
-    _jws: PyJWS
-
-    def __init__(self, jwk_resolver: JWKResolverInterface, jws: PyJWS) -> None:
-        self._get_signing_key = jwk_resolver
-        self._jws = jws
-
-    def __call__(
-        self,
-        header: JWTHeader,
-        raw_header: str,
-        raw_payload: str,
-        signature: bytes,
-        algorithms: Sequence[str],
-    ) -> None:
-        signing_key = self._get_signing_key(header.kid)
-
-        try:
-            self._jws._verify_signature(  # noqa: SLF001
-                f"{raw_header}.{raw_payload}".encode(),
-                header.model_dump(),
-                signature,
-                signing_key,
-                algorithms,
-            )
-        except PyJWTInvalidSignatureError as e:
-            msg = "Invalid signature, the token may have been tampered with!"
-            raise InvalidSignatureError(msg) from e
-
-
-class IssuerValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload, expected_issuer: str) -> None:
-        """Implementations should raise InvalidIssuerError if invalid."""
-
-
-class IssuerValidator(IssuerValidatorInterface):
-    def __call__(self, claims: Payload, expected_issuer: str) -> None:
-        issuer = str(claims.iss)
-
-        if issuer != expected_issuer:
-            msg = f"Expected issuer '{expected_issuer}', got '{issuer}'!"
-            raise InvalidIssuerError(msg)
-
-
-class AudienceValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload, expected_audience: str) -> None:
-        """Implementations should raise InvalidAudienceError if invalid."""
-
-
-class AudienceValidator(AudienceValidatorInterface):
-    def __call__(self, claims: Payload, expected_audience: str) -> None:
-        audience = claims.aud
-        if isinstance(audience, str) and audience != expected_audience:
-            msg = f"Expected audience '{expected_audience}', got '{audience}'!"
-            raise InvalidAudienceError(msg)
-
-        if expected_audience not in audience:
-            msg = (f"Expected audience '{expected_audience}' not in "
-                   f"'{', '.join(aud for aud in audience)}'")
-            raise InvalidAudienceError(msg)
-
-
-class ExpirationValidatorInterface(metaclass=ABCMeta):
-    @abstractmethod
-    def __call__(self, claims: Payload) -> None:
-        """Implementations should raise ExpiredTokenError if invalid."""
-
-
-class ExpirationValidator(ExpirationValidatorInterface):
-    def __call__(self, claims: Payload) -> None:
-        now = datetime.now(UTC).timestamp()
-        exp = claims.exp
-        if exp <= now:
-            msg = "The token is expired!"
-            raise ExpiredTokenError(msg)
 
 
 class IDTokenValidatorInterface(metaclass=ABCMeta):
