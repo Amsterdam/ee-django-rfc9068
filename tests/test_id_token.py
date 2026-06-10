@@ -23,6 +23,7 @@ from django_rfc9068.id_token import (
     InvalidHeaderError,
     InvalidPayloadError,
     JWTHeader,
+    NonceValidatorInterface,
     ParsedIDToken,
     Payload,
     PayloadParser,
@@ -646,6 +647,7 @@ class TestIDTokenValidator(TestCase):
         self.issuer_validator = Mock(IssuerValidatorInterface)
         self.audience_validator = Mock(AudienceValidatorInterface)
         self.expiration_validator = Mock(ExpirationValidatorInterface)
+        self.nonce_validator = Mock(NonceValidatorInterface)
         self.algorithms = ["RS256"]
         self.issuer = "https://example.com"
         self.audience = "some_audience"
@@ -655,6 +657,7 @@ class TestIDTokenValidator(TestCase):
             self.issuer_validator,
             self.audience_validator,
             self.expiration_validator,
+            self.nonce_validator,
             self.algorithms,
             self.issuer,
             self.audience,
@@ -670,7 +673,7 @@ class TestIDTokenValidator(TestCase):
         )
         self.id_token_parser.return_value = id_token
 
-        parsed_id_token = self.validate("my_id_token")
+        parsed_id_token = self.validate("my_id_token", "my_nonce")
 
         self.assertIs(id_token, parsed_id_token)
 
@@ -714,5 +717,5 @@ class TestIDTokenValidatorIntegration(TestCase):
 
         response_body = response.json()
 
-        parsed_id_token = self.validate(response_body.get("id_token"))
+        parsed_id_token = self.validate(response_body.get("id_token"), "my_nonce")
         self.assertIsInstance(parsed_id_token, ParsedIDToken)
