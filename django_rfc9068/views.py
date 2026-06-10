@@ -28,6 +28,7 @@ class OIDCAuthenticationRequestView(View):
                      f" {request.session['oidc_login_next']}")
 
         state = get_random_string(32)
+        nonce = get_random_string(32)
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
@@ -36,6 +37,7 @@ class OIDCAuthenticationRequestView(View):
                 reverse("oidc_authentication_callback"),
             ),
             "state": state,
+            "nonce": nonce,
         }
         query = urlencode(parameters)
         redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
