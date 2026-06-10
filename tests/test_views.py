@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseBadRequest, HttpResponseRedirect
 from django.test import SimpleTestCase, TransactionTestCase
 from django.urls import reverse
 
@@ -23,6 +23,37 @@ class TestOIDCAuthenticationRequestView(SimpleTestCase):
             "&state=",
             response.url,  # ty: ignore[unresolved-attribute]
         )
+
+    def test_fails_when_session_key_is_not_listed(self) -> None:
+        session = self.client.session
+        session["oidc_states"] = "testing"
+        session.save()
+
+        with self.assertRaises(TypeError):
+            self.client.get(reverse("oidc_authentication_request"))
+
+    def test_rolls_over_states_when_the_limit_is_reached(self) -> None:
+        session = self.client.session
+        session["oidc_states"] = [
+            "testing1",
+            "testing2",
+            "testing3",
+            "testing4",
+            "testing5",
+            "testing6",
+            "testing7",
+            "testing8",
+            "testing9",
+            "testing10",
+        ]
+        session.save()
+
+        self.client.get(reverse("oidc_authentication_request"))
+
+        states = self.client.session.get("oidc_states", [])
+        self.assertEqual(len(states), 10)
+        self.assertEqual(states[0], "testing2")
+        self.assertNotEqual(states[9], "testing10")
 
 
 class TestOIDCAuthenticationCallbackView(TransactionTestCase):
@@ -57,6 +88,26 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
 
     def test_redirects_when_user_is_not_active(self) -> None:
+        self.user.is_active = False
+        self.user.save()
+        self.client.force_login(self.user)
+        session = self.client.session
+        session["oidc_login_next"] = "/admin"
+        session["oidc_states"] = ["testing"]
+        session.save()
+
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
+            response = self.client.get(self.path, query_params={"state": "testing"})
+
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+
+    def test_redirects_when_state_is_missing(self) -> None:
         self.user.is_active = False
         self.user.save()
         self.client.force_login(self.user)
@@ -103,3 +154,20 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+
+    def test_fails_when_state_check_fails(self) -> None:
+        self.client.force_login(self.user)
+        session = self.client.session
+        session["oidc_login_next"] = "/admin"
+        session["oidc_states"] = ["testing_state"]
+        session.save()
+
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
+            response = self.client.get(self.path, query_params={"state": "testing"})
+
+        self.assertIsInstance(response, HttpResponseBadRequest)
+        self.assertEqual(response.status_code, 400)
