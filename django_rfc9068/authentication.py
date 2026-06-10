@@ -177,7 +177,6 @@ class OIDCAuthenticationBackend(ModelBackend):
         id token and access token and then validates them
         """
         # TODO: Implement nonce and PKCE support?
-        # TODO: Check state?
 
         if request is None:
             return None
