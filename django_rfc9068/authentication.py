@@ -1,11 +1,13 @@
 import logging
 from abc import ABCMeta, abstractmethod
+from dataclasses import dataclass
 from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth.models import AbstractBaseUser
+from django.core.exceptions import SuspiciousOperation
 from django.http.request import HttpRequest
 from django.urls import reverse
 from httpx import Client
@@ -148,6 +150,11 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
         return user
 
 
+@dataclass
+class OidcState:
+    nonce: str
+
+
 class OIDCAuthenticationBackend(ModelBackend):
     get_tokens: TokenRetrieverInterface
     create_or_update_user: UserCreatorOrUpdaterInterface
@@ -176,7 +183,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         """This receives the auth code and exchanges it for an
         id token and access token and then validates them
         """
-        # TODO: Implement nonce and PKCE support?
+        # TODO: Implement PKCE support?
 
         if request is None:
             return None
@@ -190,9 +197,36 @@ class OIDCAuthenticationBackend(ModelBackend):
             request.build_absolute_uri(reverse("oidc_authentication_callback")),
         )
 
-        parsed_id_token = self.validate_id_token(id_token)
+        oidc_state = self._validate_state(request)
+
+        parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
         parsed_access_token = self.validate_access_token(access_token)
 
         # TODO: Store tokens?
 
         return self.create_or_update_user(parsed_access_token, parsed_id_token)
+
+    def _validate_state(self, request: HttpRequest) -> OidcState:
+        state = request.GET.get("state")
+        session_states = request.session.get("oidc_states", {})
+
+        if state not in session_states:
+            msg = "State does not match!"
+            raise SuspiciousOperation(msg)
+
+        nonce = session_states[state].get("nonce", "INVALID")
+        if nonce == "INVALID":
+            msg = "Nonce seems to be missing from session!"
+            raise SuspiciousOperation(msg)
+
+        # Remove from session to prevent replay attacks
+        del request.session["oidc_states"][state]
+        request.session.save()
+
+        # Reset the session. This forces the session to get reloaded from the database
+        # after fetching the token from the OpenID connect provider.
+        # Without this step we would overwrite items that are being added/removed from
+        # the session in parallel browser tabs.
+        request.session = request.session.__class__(request.session.session_key)
+
+        return OidcState(nonce=nonce)
