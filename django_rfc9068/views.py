@@ -1,4 +1,5 @@
 import logging
+from typing import Literal
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -14,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 class OIDCAuthenticationRequestView(View):
     """Redirect to provider authentication url"""
+
+    MAX_STATES: Literal[10] = 10
 
     def get(self, request: HttpRequest) -> HttpResponse:
         # TODO: Add nonce support
@@ -42,16 +45,19 @@ class OIDCAuthenticationRequestView(View):
         return HttpResponseRedirect(redirect_url)
 
     def _store_state_to_session(self, request: HttpRequest, state: str) -> None:
-        """We support multiple states in the session in order to allow parallel logins"""
+        """We support multiple states in the session in order to allow parallel
+        logins
+        """
         states = request.session.get("oidc_states", [])
 
         if not isinstance(states, list):
-            raise ValueError("States should be a list!")
+            msg = "States should be a list!"
+            raise TypeError(msg)
 
         if state not in states:
             states.append(state)
 
-        if len(states) > 10:
+        if len(states) > self.MAX_STATES:
             states = states[len(states)-10:]
 
         request.session["oidc_states"] = states
@@ -95,10 +101,10 @@ class OIDCAuthenticationCallbackView(View):
         request.session["oidc_states"].remove(state)
         request.session.save()
 
-        # Reset the session. This forces the session to get reloaded from the database after
-        # fetching the token from the OpenID connect provider.
-        # Without this step we would overwrite items that are being added/removed from the
-        # session in parallel browser tabs.
+        # Reset the session. This forces the session to get reloaded from the database
+        # after fetching the token from the OpenID connect provider.
+        # Without this step we would overwrite items that are being added/removed from
+        # the session in parallel browser tabs.
         request.session = request.session.__class__(request.session.session_key)
 
 
