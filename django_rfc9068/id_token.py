@@ -41,6 +41,9 @@ class InvalidHeaderError(InvalidTokenError): ...
 class InvalidPayloadError(InvalidTokenError): ...
 
 
+class InvalidNonceError(InvalidTokenError): ...
+
+
 class JWTHeader(BaseJWTHeader):
     typ: Literal["JWT"]
     alg: Literal["RS256"]
@@ -143,9 +146,21 @@ class IDTokenParser(IDTokenParserInterface):
         )
 
 
+class NonceValidatorInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, payload: Payload, nonce: str) -> None: ...
+
+
+class NonceValidator(NonceValidatorInterface):
+    def __call__(self, payload: Payload, nonce: str) -> None:
+        if payload.nonce != nonce:
+            msg = "Nonce mismatch!"
+            raise InvalidNonceError(msg)
+
+
 class IDTokenValidatorInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(self, id_token: str) -> ParsedIDToken: ...
+    def __call__(self, id_token: str, nonce: str) -> ParsedIDToken: ...
 
 
 class IDTokenValidator(IDTokenValidatorInterface):
@@ -154,6 +169,7 @@ class IDTokenValidator(IDTokenValidatorInterface):
     _validate_issuer: IssuerValidatorInterface
     _validate_audience: AudienceValidatorInterface
     _validate_expiration: ExpirationValidatorInterface
+    _validate_nonce: NonceValidatorInterface
     _algorithms: Sequence[str]
     _issuer: str
     _audience: str
@@ -165,6 +181,7 @@ class IDTokenValidator(IDTokenValidatorInterface):
         issuer_validator: IssuerValidatorInterface,
         audience_validator: AudienceValidatorInterface,
         expiration_validator: ExpirationValidatorInterface,
+        nonce_validator: NonceValidatorInterface,
         algorithms: Sequence[str],
         issuer: str,
         audience: str,
@@ -174,11 +191,12 @@ class IDTokenValidator(IDTokenValidatorInterface):
         self._validate_issuer = issuer_validator
         self._validate_audience = audience_validator
         self._validate_expiration = expiration_validator
+        self._validate_nonce = nonce_validator
         self._algorithms = algorithms
         self._issuer = issuer
         self._audience = audience
 
-    def __call__(self, id_token: str) -> ParsedIDToken:
+    def __call__(self, id_token: str, nonce: str) -> ParsedIDToken:
         parsed_id_token = self._parse_id_token(id_token)
 
         self._validate_signature(
@@ -191,6 +209,7 @@ class IDTokenValidator(IDTokenValidatorInterface):
         self._validate_issuer(parsed_id_token.payload, self._issuer)
         self._validate_audience(parsed_id_token.payload, self._audience)
         self._validate_expiration(parsed_id_token.payload)
+        self._validate_nonce(parsed_id_token.payload, nonce)
 
         return parsed_id_token
 
@@ -214,6 +233,7 @@ class IDTokenValidatorFactory:
             IssuerValidator(),
             AudienceValidator(),
             ExpirationValidator(),
+            NonceValidator(),
             ["RS256"],
             issuer,
             audience,
