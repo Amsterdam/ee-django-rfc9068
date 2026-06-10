@@ -76,6 +76,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         self.client.force_login(self.user)
         session = self.client.session
         session["oidc_login_next"] = "/admin"
+        session["oidc_states"] = ["testing"]
         session.save()
 
         with patch.object(
@@ -83,7 +84,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
             "authenticate",
             return_value=self.user,
         ):
-            response = self.client.get(self.path)
+            response = self.client.get(self.path, query_params={"state": "testing"})
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
