@@ -5,6 +5,7 @@ from django.conf import settings
 from django.contrib import auth
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.crypto import get_random_string
 from django.views import View
 
 logger = logging.getLogger(__name__)
@@ -14,7 +15,6 @@ class OIDCAuthenticationRequestView(View):
     """Redirect to provider authentication url"""
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        # TODO: Use state
         # TODO: Add nonce support
         # TODO: Add PKCE support
         request.session["oidc_login_next"] = request.GET.get("next")
@@ -23,6 +23,7 @@ class OIDCAuthenticationRequestView(View):
         logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key},"
                      f" {request.session['oidc_login_next']}")
 
+        state = get_random_string(32)
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
@@ -30,11 +31,28 @@ class OIDCAuthenticationRequestView(View):
             "redirect_uri": request.build_absolute_uri(
                 reverse("oidc_authentication_callback"),
             ),
+            "state": state,
         }
         query = urlencode(parameters)
         redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
 
+        self._store_state_to_session(request, state)
+
         return HttpResponseRedirect(redirect_url)
+
+    def _store_state_to_session(self, request: HttpRequest, state: str) -> None:
+        states = request.session.get("oidc_states", [])
+
+        if not isinstance(states, list):
+            raise ValueError("States should be a list!")
+
+        if state not in states:
+            states.append(state)
+
+        if len(states) > 10:
+            states = states[len(states)-10:]
+
+        request.session["oidc_states"] = states
 
 
 class OIDCAuthenticationCallbackView(View):
