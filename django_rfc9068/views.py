@@ -42,6 +42,7 @@ class OIDCAuthenticationRequestView(View):
         return HttpResponseRedirect(redirect_url)
 
     def _store_state_to_session(self, request: HttpRequest, state: str) -> None:
+        """We support multiple states in the session in order to allow parallel logins"""
         states = request.session.get("oidc_states", [])
 
         if not isinstance(states, list):
