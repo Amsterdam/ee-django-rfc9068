@@ -192,12 +192,12 @@ class OIDCAuthenticationBackend(ModelBackend):
         if auth_code is None:
             return None
 
+        oidc_state = self._validate_state(request)
+
         id_token, access_token = self.get_tokens(
             auth_code,
             request.build_absolute_uri(reverse("oidc_authentication_callback")),
         )
-
-        oidc_state = self._validate_state(request)
 
         parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
         parsed_access_token = self.validate_access_token(access_token)

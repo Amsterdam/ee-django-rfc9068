@@ -172,8 +172,15 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.assertIsNone(user)
 
     def test_returns_user_if_all_is_well(self) -> None:
+        class SessionDict(dict):
+            session_key = ""
+            def save(self) -> None: ...
+
         request = Mock(HttpRequest)
-        request.GET = {"code": "supersecretauthcode"}
+        request.GET = {"code": "supersecretauthcode", "state": "testing"}
+        request.session = SessionDict()
+        request.session["oidc_states"] = {"testing": {"nonce": ""}}
+
         self.backend.get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]
         user_mock = Mock(AbstractUser)
         self.backend.create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]

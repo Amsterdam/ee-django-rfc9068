@@ -63,7 +63,8 @@ class OIDCAuthenticationRequestView(View):
             states[state] = {"nonce": nonce}
 
         while len(states) > self.MAX_STATES:
-            states.popitem()
+            key = next(iter(states))
+            states.pop(key)
 
         request.session["oidc_states"] = states
 
