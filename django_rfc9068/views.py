@@ -94,7 +94,7 @@ class OIDCAuthenticationCallbackView(View):
 
     def _check_state(self, request: HttpRequest) -> None:
         state = request.GET.get("state")
-        if state not in request.session.get("oidc_states"):
+        if state not in request.session.get("oidc_states", []):
             msg = "State does not match!"
             raise SuspiciousOperation(msg)
 
