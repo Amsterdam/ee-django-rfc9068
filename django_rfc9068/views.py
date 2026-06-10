@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import auth
+from django.core.exceptions import SuspiciousOperation
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.crypto import get_random_string
@@ -59,12 +60,14 @@ class OIDCAuthenticationCallbackView(View):
     """The provider redirects back to this view, providing an authorization code"""
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        if request.GET.get("error") is not None:
+        if request.GET.get("error") is not None or "state" not in request.GET:
             if request.user.is_authenticated:
                 auth.logout(request)
             assert not request.user.is_authenticated  # noqa: S101
 
             return HttpResponseRedirect("/")
+
+        self._check_state(request)
 
         user = auth.authenticate(request)
 
@@ -81,6 +84,21 @@ class OIDCAuthenticationCallbackView(View):
             return HttpResponseRedirect(next_url)
 
         return HttpResponseRedirect("/")
+
+    def _check_state(self, request: HttpRequest) -> None:
+        state = request.GET.get("state")
+        if state not in request.session.get("oidc_states"):
+            msg = "State does not match!"
+            raise SuspiciousOperation(msg)
+
+        request.session["oidc_states"].remove(state)
+        request.session.save()
+
+        # Reset the session. This forces the session to get reloaded from the database after
+        # fetching the token from the OpenID connect provider.
+        # Without this step we would overwrite items that are being added/removed from the
+        # session in parallel browser tabs.
+        request.session = request.session.__class__(request.session.session_key)
 
 
 class OIDCAuthenticationLogoutView(View):
