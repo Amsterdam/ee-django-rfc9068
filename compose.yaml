@@ -10,6 +10,7 @@ services:
       - ".:/app:rw,Z"
     ports:
       - "8000:8000"
+      - "8080:8080"
     develop:
       watch:
         - action: rebuild
@@ -17,6 +18,7 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+    network_mode: host
   keycloak:
     build:
       context: keycloak
@@ -29,6 +31,8 @@ services:
       - "8002"
       - "--health-enabled"
       - "true"
+      - "--http-management-port"
+      - "8003"
     ports:
       - "8002:8002"
     volumes:
@@ -37,8 +41,18 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
     healthcheck:
-      test: ["CMD", "curl", "--head", "-fsS", "http://localhost:9000/health/ready"]
+      test: ["CMD", "curl", "--head", "-fsS", "http://localhost:8003/health/ready"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+    network_mode: host
+  chrome:
+    image: selenium/standalone-chrome:148.0.7778.178
+    ports:
+      - "4444:4444"
+      - "7900:7900"
+    shm_size: 2g
+    environment:
+      VNC_NO_PASSWORD: 1
+    network_mode: host
