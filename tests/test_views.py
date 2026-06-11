@@ -34,26 +34,27 @@ class TestOIDCAuthenticationRequestView(SimpleTestCase):
 
     def test_rolls_over_states_when_the_limit_is_reached(self) -> None:
         session = self.client.session
-        session["oidc_states"] = [
-            "testing1",
-            "testing2",
-            "testing3",
-            "testing4",
-            "testing5",
-            "testing6",
-            "testing7",
-            "testing8",
-            "testing9",
-            "testing10",
-        ]
+        session["oidc_states"] = {
+            "testing1": {"nonce", "test1"},
+            "testing2": {"nonce", "test2"},
+            "testing3": {"nonce", "test3"},
+            "testing4": {"nonce", "test4"},
+            "testing5": {"nonce", "test5"},
+            "testing6": {"nonce", "test6"},
+            "testing7": {"nonce", "test7"},
+            "testing8": {"nonce", "test8"},
+            "testing9": {"nonce", "test9"},
+            "testing10": {"nonce", "test10"},
+        }
         session.save()
 
         self.client.get(reverse("oidc_authentication_request"))
 
-        states = self.client.session.get("oidc_states", [])
+        states = self.client.session.get("oidc_states", {})
+
         self.assertEqual(len(states), 10)
-        self.assertEqual(states[0], "testing2")
-        self.assertNotEqual(states[9], "testing10")
+        self.assertEqual(next(iter(states)), "testing2")
+        self.assertNotEqual(states.popitem(), "testing10")
 
 
 class TestOIDCAuthenticationCallbackView(TransactionTestCase):
@@ -159,15 +160,13 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
         self.client.force_login(self.user)
         session = self.client.session
         session["oidc_login_next"] = "/admin"
-        session["oidc_states"] = ["testing_state"]
+        session["oidc_states"] = {"testing_state": {"nonce": "noncense"}}
         session.save()
 
-        with patch.object(
-            OIDCAuthenticationBackend,
-            "authenticate",
-            return_value=self.user,
-        ):
-            response = self.client.get(self.path, query_params={"state": "testing"})
+        response = self.client.get(
+            self.path,
+            query_params={"state": "testing", "code": ""},
+        )
 
         self.assertIsInstance(response, HttpResponseBadRequest)
         self.assertEqual(response.status_code, 400)

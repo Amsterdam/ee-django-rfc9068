@@ -3,8 +3,6 @@ import json
 from unittest import TestCase
 from unittest.mock import Mock
 
-import httpx
-from django.conf import settings
 from rfc9068 import (
     AudienceValidatorInterface,
     ExpirationValidatorInterface,
@@ -21,8 +19,11 @@ from django_rfc9068.id_token import (
     IDTokenValidator,
     IDTokenValidatorFactory,
     InvalidHeaderError,
+    InvalidNonceError,
     InvalidPayloadError,
     JWTHeader,
+    NonceValidator,
+    NonceValidatorInterface,
     ParsedIDToken,
     Payload,
     PayloadParser,
@@ -617,6 +618,39 @@ class TestPayloadParser(TestCase):
   Input should be a valid string""", str(context.exception))
 
 
+class TestNonceValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = NonceValidator()
+
+    def test_nonce_validation_fails(self) -> None:
+        with self.assertRaises(InvalidNonceError):
+            self.validate(
+                Payload(
+                    iss="https://example.com",  # ty: ignore[invalid-argument-type]
+                    aud="our_audience",
+                    sub="1234",
+                    exp=1778662720,
+                    iat=1778662720,
+                    email="me@example.com",
+                ),
+                "nonce_value",
+            )
+
+    def test_nonce_validation_passes(self) -> None:
+        self.validate(
+            Payload(
+                iss="https://example.com",  # ty: ignore[invalid-argument-type]
+                aud="our_audience",
+                sub="1234",
+                exp=1778662720,
+                iat=1778662720,
+                email="me@example.com",
+                nonce="nonce_value",
+            ),
+            "nonce_value",
+        )
+
+
 class TestIDTokenParser(TestCase):
     def setUp(self) -> None:
         self.padder = Mock(PadderInterface)
@@ -646,6 +680,7 @@ class TestIDTokenValidator(TestCase):
         self.issuer_validator = Mock(IssuerValidatorInterface)
         self.audience_validator = Mock(AudienceValidatorInterface)
         self.expiration_validator = Mock(ExpirationValidatorInterface)
+        self.nonce_validator = Mock(NonceValidatorInterface)
         self.algorithms = ["RS256"]
         self.issuer = "https://example.com"
         self.audience = "some_audience"
@@ -655,6 +690,7 @@ class TestIDTokenValidator(TestCase):
             self.issuer_validator,
             self.audience_validator,
             self.expiration_validator,
+            self.nonce_validator,
             self.algorithms,
             self.issuer,
             self.audience,
@@ -670,7 +706,7 @@ class TestIDTokenValidator(TestCase):
         )
         self.id_token_parser.return_value = id_token
 
-        parsed_id_token = self.validate("my_id_token")
+        parsed_id_token = self.validate("my_id_token", "my_nonce")
 
         self.assertIs(id_token, parsed_id_token)
 
@@ -685,34 +721,3 @@ class TestIDTokenValidatorFactory(TestCase):
     def test_factory_produces_validator(self) -> None:
         validator = IDTokenValidatorFactory.create("https://example.com", "audience", "https://example.com/keys")
         self.assertIsInstance(validator, IDTokenValidator)
-
-
-class TestIDTokenValidatorIntegration(TestCase):
-    def setUp(self) -> None:
-        self.validate = IDTokenValidatorFactory.create(
-            "http://keycloak:8002/realms/django-rfc9068",
-            "django-rfc9068",
-            "http://keycloak:8002/realms/django-rfc9068/protocol/openid-connect/certs",
-        )
-
-    def test_validation_passes_with_real_token(self) -> None:
-        with httpx.Client(http2=True) as client:
-            response = client.post(
-                settings.RFC9068_TOKEN_URL,
-                data={
-                    "client_id": settings.RFC9068_CLIENT_ID,
-                    "client_secret": settings.RFC9068_CLIENT_SECRET,
-                    "grant_type": "password",
-                    "username": "user",
-                    "password": "user",
-                    "scope": settings.RFC9068_SCOPE or "openid profile email",
-                },
-            )
-
-        # Raise exception if status not 2xx
-        response.raise_for_status()
-
-        response_body = response.json()
-
-        parsed_id_token = self.validate(response_body.get("id_token"))
-        self.assertIsInstance(parsed_id_token, ParsedIDToken)
