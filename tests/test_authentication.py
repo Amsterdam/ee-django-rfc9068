@@ -3,6 +3,7 @@ from unittest.mock import Mock
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import SuspiciousOperation
 from django.http import HttpRequest
 from django.test import TransactionTestCase
 from httpx import Client, HTTPStatusError, Request, Response
@@ -145,6 +146,11 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
         self.assertEqual(updated_user.email, self.user_email)  # ty: ignore[unresolved-attribute]
 
 
+class SessionDict(dict):
+    session_key = ""
+    def save(self) -> None: ...
+
+
 class TestOIDCAuthenticationBackend(TestCase):
     def setUp(self) -> None:
         self.backend = OIDCAuthenticationBackend()
@@ -172,10 +178,6 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.assertIsNone(user)
 
     def test_returns_user_if_all_is_well(self) -> None:
-        class SessionDict(dict):
-            session_key = ""
-            def save(self) -> None: ...
-
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
         request.session = SessionDict()
@@ -192,3 +194,17 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.backend.validate_id_token.assert_called_once()  # ty: ignore[unresolved-attribute]
         self.backend.validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]
         self.backend.create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]
+
+    def test_fails_when_nonce_is_missing(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"code": "supersecretauthcode", "state": "testing"}
+        request.session = SessionDict()
+        request.session["oidc_states"] = {"testing": {}}
+
+        with self.assertRaises(SuspiciousOperation) as exc_info:
+            self.backend.authenticate(request)
+
+        self.assertEqual(
+            str(exc_info.exception),
+            "Nonce seems to be missing from session!",
+        )
