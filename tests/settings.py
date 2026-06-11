@@ -1,4 +1,6 @@
 ALLOWED_HOSTS = ["*"]
+ALLOWED_LOGIN_REDIRECT_HOSTS = ["localhost"]
+REQUIRE_HTTPS_LOGIN_REDIRECT_URL = False
 SECRET_KEY = "can you keep a secret?"
 DEBUG = True
 USE_TZ = True

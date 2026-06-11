@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.http import HttpResponseBadRequest, HttpResponseRedirect
-from django.test import SimpleTestCase, TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from django_rfc9068.authentication import OIDCAuthenticationBackend
@@ -167,6 +167,43 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
             self.path,
             query_params={"state": "testing", "code": ""},
         )
+
+        self.assertIsInstance(response, HttpResponseBadRequest)
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(REQUIRE_HTTPS_LOGIN_REDIRECT_URL=True)
+    def test_fails_when_next_url_scheme_is_not_allowed(self) -> None:
+        session = self.client.session
+        session["oidc_login_next"] = "http://localhost"
+        session.save()
+
+        with patch.object(
+            OIDCAuthenticationBackend,
+            "authenticate",
+            return_value=self.user,
+        ):
+            response = self.client.get(
+                self.path,
+                query_params={"state": "testing", "code": ""},
+            )
+
+        self.assertIsInstance(response, HttpResponseBadRequest)
+        self.assertEqual(response.status_code, 400)
+
+    def test_fails_when_next_url_host_is_not_allowed(self) -> None:
+        session = self.client.session
+        session["oidc_login_next"] = "https://example.com"
+        session.save()
+
+        with patch.object(
+                OIDCAuthenticationBackend,
+                "authenticate",
+                return_value=self.user,
+        ):
+            response = self.client.get(
+                self.path,
+                query_params={"state": "testing", "code": ""},
+            )
 
         self.assertIsInstance(response, HttpResponseBadRequest)
         self.assertEqual(response.status_code, 400)
