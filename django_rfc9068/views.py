@@ -4,9 +4,11 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import auth
+from django.contrib.sessions.exceptions import SuspiciousSession
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.crypto import get_random_string
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 logger = logging.getLogger(__name__)
@@ -84,8 +86,15 @@ class OIDCAuthenticationCallbackView(View):
 
         if user is not None and user.is_active:
             next_url = request.session.get("oidc_login_next", "/")
-            # TODO: Make sure the next url is safe, since it is derived from user
-            #       data url_has_allowed_host_and_scheme
+
+            is_safe = url_has_allowed_host_and_scheme(
+                next_url,
+                settings.ALLOWED_LOGIN_REDIRECT_HOSTS,
+                settings.REQUIRE_HTTPS_LOGIN_REDIRECT_URL,
+            )
+            if not is_safe:
+                msg = "'next_url' should be a safe url!"
+                raise SuspiciousSession(msg)
 
             # We need to call login() in order for the user id to be stored in the
             # session, if we don't there is no way to know which user belongs to
