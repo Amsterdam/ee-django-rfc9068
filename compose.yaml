@@ -18,6 +18,8 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
+      chrome:
+        condition: service_started
     network_mode: host
   keycloak:
     build:
