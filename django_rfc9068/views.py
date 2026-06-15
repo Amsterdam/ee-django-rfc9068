@@ -1,4 +1,6 @@
 import logging
+from base64 import urlsafe_b64encode
+from hashlib import sha256
 from typing import Literal
 from urllib.parse import urlencode
 
@@ -8,6 +10,7 @@ from django.contrib.sessions.exceptions import SuspiciousSession
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils.crypto import get_random_string
+from django.utils.encoding import force_bytes
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
@@ -20,7 +23,6 @@ class OIDCAuthenticationRequestView(View):
     MAX_STATES: Literal[10] = 10
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        # TODO: Add PKCE support
         request.session["oidc_login_next"] = request.GET.get("next")
         request.session.save()
 
@@ -29,6 +31,21 @@ class OIDCAuthenticationRequestView(View):
 
         state = get_random_string(32)
         nonce = get_random_string(32)
+        code_verifier = get_random_string(64)
+        # code_verifier = high-entropy cryptographic random STRING using the
+        #    unreserved characters [A-Z] / [a-z] / [0-9] / "-" / "." / "_" / "~"
+        #    from Section 2.3 of [RFC3986], with a minimum length of 43 characters
+        #    and a maximum length of 128 characters.
+
+        code_challenge = urlsafe_b64encode(
+            force_bytes(
+                sha256(
+                    code_verifier.encode("ascii"),
+                ).digest(),
+            ),
+        ).decode("utf-8")
+        code_challenge = code_challenge.rstrip("=")
+
         parameters = {
             "response_type": "code",
             "scope": settings.RFC9068_SCOPE or "openid profile email",
@@ -38,11 +55,13 @@ class OIDCAuthenticationRequestView(View):
             ),
             "state": state,
             "nonce": nonce,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
         }
         query = urlencode(parameters)
         redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
 
-        self._store_state_to_session(request, state, nonce)
+        self._store_state_to_session(request, state, nonce, code_verifier)
 
         return HttpResponseRedirect(redirect_url)
 
@@ -51,6 +70,7 @@ class OIDCAuthenticationRequestView(View):
         request: HttpRequest,
         state: str,
         nonce: str,
+        code_verifier: str,
     ) -> None:
         """We support multiple states in the session in order to allow parallel
         logins
@@ -62,7 +82,7 @@ class OIDCAuthenticationRequestView(View):
             raise TypeError(msg)
 
         if state not in states:
-            states[state] = {"nonce": nonce}
+            states[state] = {"nonce": nonce, "code_verifier": code_verifier}
 
         while len(states) > self.MAX_STATES:
             key = next(iter(states))

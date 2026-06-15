@@ -36,7 +36,7 @@ class TestTokenRetriever(TestCase):
         self.client.post.side_effect = error
 
         with self.assertRaises(ValueError) as context:
-            self.retrieve_tokens("auth_code", "redirect_uri")
+            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
 
         self.assertIs(context.exception, error)
         self.client.close.assert_called_once()
@@ -52,7 +52,7 @@ class TestTokenRetriever(TestCase):
         self.client.post.return_value = response
 
         with self.assertRaises(HTTPStatusError) as context:
-            self.retrieve_tokens("auth_code", "redirect_uri")
+            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
 
         self.assertIs(context.exception, error)
 
@@ -62,7 +62,7 @@ class TestTokenRetriever(TestCase):
         self.client.post.return_value = response
 
         with self.assertRaises(IdTokenMissingError):
-            self.retrieve_tokens("auth_code", "redirect_uri")
+            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
 
     def test_exception_is_raised_when_access_token_is_missing(self) -> None:
         response = Mock(Response)
@@ -70,7 +70,7 @@ class TestTokenRetriever(TestCase):
         self.client.post.return_value = response
 
         with self.assertRaises(AccessTokenMissingError):
-            self.retrieve_tokens("auth_code", "redirect_uri")
+            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
 
     def test_token_retriever_can_retrieve_tokens(self) -> None:
         access_token = "thisisanaccesstoken"  # noqa: S105
@@ -83,7 +83,7 @@ class TestTokenRetriever(TestCase):
         self.client.post.return_value = response
 
         retrieved_id_token, retrieved_access_token = (
-            self.retrieve_tokens("auth_code", "redirect_uri"))
+            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier"))
 
         self.assertEqual(retrieved_access_token, access_token)
         self.assertEqual(retrieved_id_token, id_token)
@@ -181,7 +181,7 @@ class TestOIDCAuthenticationBackend(TestCase):
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
         request.session = SessionDict()
-        request.session["oidc_states"] = {"testing": {"nonce": ""}}
+        request.session["oidc_states"] = {"testing": {"nonce": "", "code_verifier": ""}}
 
         self.backend.get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]
         user_mock = Mock(AbstractUser)
@@ -199,7 +199,7 @@ class TestOIDCAuthenticationBackend(TestCase):
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
         request.session = SessionDict()
-        request.session["oidc_states"] = {"testing": {}}
+        request.session["oidc_states"] = {"testing": {"code_verifier": ""}}
 
         with self.assertRaises(SuspiciousOperation) as exc_info:
             self.backend.authenticate(request)
@@ -207,4 +207,18 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.assertEqual(
             str(exc_info.exception),
             "Nonce seems to be missing from session!",
+        )
+
+    def test_fails_when_code_verifier_is_missing(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"code": "supersecretauthcode", "state": "testing"}
+        request.session = SessionDict()
+        request.session["oidc_states"] = {"testing": {"nonce": ""}}
+
+        with self.assertRaises(SuspiciousOperation) as exc_info:
+            self.backend.authenticate(request)
+
+        self.assertEqual(
+            str(exc_info.exception),
+            "Code verifier seems to be missing from session!",
         )
