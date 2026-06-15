@@ -75,7 +75,12 @@ class AccessTokenMissingError(TokenResponseError): ...
 
 class TokenRetrieverInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(self, auth_code: str, redirect_uri: str) -> tuple[str, str]: ...
+    def __call__(
+        self,
+        auth_code: str,
+        redirect_uri: str,
+        code_verifier: str,
+    ) -> tuple[str, str]: ...
 
 
 class TokenRetriever(TokenRetrieverInterface):
@@ -84,7 +89,12 @@ class TokenRetriever(TokenRetrieverInterface):
     def __init__(self, client: Client) -> None:
         self.client = client
 
-    def __call__(self, auth_code: str, redirect_uri: str) -> tuple[str, str]:
+    def __call__(
+        self,
+        auth_code: str,
+        redirect_uri: str,
+        code_verifier: str,
+    ) -> tuple[str, str]:
         try:
             response = self.client.post(
                 settings.RFC9068_TOKEN_URL,
@@ -95,13 +105,14 @@ class TokenRetriever(TokenRetrieverInterface):
                     "code": auth_code,
                     "redirect_uri": redirect_uri,
                     "scope": settings.RFC9068_SCOPE or "openid profile email",
+                    "code_verifier": code_verifier,
                 },
             )
         finally:
             self.client.close()
 
         # Raise exception if status not 2xx
-        response.raise_for_status()
+        response.raise_for_status()  # TODO: Handle failures more gracefully
 
         response_body = response.json()
 
@@ -153,6 +164,7 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
 @dataclass
 class OidcState:
     nonce: str
+    code_verifier: str
 
 
 class OIDCAuthenticationBackend(ModelBackend):
@@ -183,8 +195,6 @@ class OIDCAuthenticationBackend(ModelBackend):
         """This receives the auth code and exchanges it for an
         id token and access token and then validates them
         """
-        # TODO: Implement PKCE support?
-
         if request is None:
             return None
 
@@ -197,6 +207,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         id_token, access_token = self.get_tokens(
             auth_code,
             request.build_absolute_uri(reverse("oidc_authentication_callback")),
+            oidc_state.code_verifier,
         )
 
         parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
@@ -206,6 +217,7 @@ class OIDCAuthenticationBackend(ModelBackend):
 
         return self.create_or_update_user(parsed_access_token, parsed_id_token)
 
+    # TODO: Refactor: Split off into its own class
     def _validate_state(self, request: HttpRequest) -> OidcState:
         state = request.GET.get("state")
         session_states = request.session.get("oidc_states", {})
@@ -219,6 +231,11 @@ class OIDCAuthenticationBackend(ModelBackend):
             msg = "Nonce seems to be missing from session!"
             raise SuspiciousOperation(msg)
 
+        code_verifier = session_states[state].get("code_verifier", "INVALID")
+        if code_verifier == "INVALID":
+            msg = "Code verifier seems to be missing from session!"
+            raise SuspiciousOperation(msg)
+
         # Remove from session to prevent replay attacks
         del request.session["oidc_states"][state]
         request.session.save()
@@ -229,4 +246,4 @@ class OIDCAuthenticationBackend(ModelBackend):
         # the session in parallel browser tabs.
         request.session = request.session.__class__(request.session.session_key)
 
-        return OidcState(nonce=nonce)
+        return OidcState(nonce=nonce, code_verifier=code_verifier)
