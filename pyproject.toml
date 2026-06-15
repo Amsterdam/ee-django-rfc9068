@@ -19,7 +19,7 @@ dev = [
     "django-stubs>=6.0.5",
     "ruff>=0.15.17",
     "selenium>=4.44.0",
-    "ty>=0.0.44",
+    "ty>=0.0.49",
 ]
 
 [tool.ruff]
