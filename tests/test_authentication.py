@@ -16,6 +16,7 @@ from django_rfc9068.authentication import (
     IdTokenMissingError,
     OIDCAuthenticationBackend,
     OidcSessionStateRetriever,
+    OidcSessionStateRetrieverInterface,
     TokenRetriever,
     TokenRetrieverInterface,
     UserCreatorOrUpdater,
@@ -159,6 +160,8 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.backend.create_or_update_user = Mock(UserCreatorOrUpdaterInterface)
         self.backend.validate_id_token = Mock(IDTokenValidatorInterface)
         self.backend.validate_access_token = Mock(RFC9068AccessTokenValidatorInterface)
+        self.backend.get_oidc_state_from_session = (
+            Mock(OidcSessionStateRetrieverInterface))
 
     def test_returns_none_when_request_is_none(self) -> None:
         user = self.backend.authenticate(None)
@@ -181,8 +184,6 @@ class TestOIDCAuthenticationBackend(TestCase):
     def test_returns_user_if_all_is_well(self) -> None:
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
-        request.session = SessionDict()
-        request.session["oidc_states"] = {"testing": {"nonce": "", "code_verifier": ""}}
 
         self.backend.get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]
         user_mock = Mock(AbstractUser)
