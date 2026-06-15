@@ -167,63 +167,22 @@ class OidcState:
     code_verifier: str
 
 
-class OIDCAuthenticationBackend(ModelBackend):
-    get_tokens: TokenRetrieverInterface
-    create_or_update_user: UserCreatorOrUpdaterInterface
-    validate_id_token: IDTokenValidatorInterface
-    validate_access_token: RFC9068AccessTokenValidatorInterface
+class OidcSessionStateRetrieverInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, request: HttpRequest) -> OidcState: ...
 
-    def __init__(self) -> None:
-        super()
-        self.get_tokens = TokenRetriever(Client(http2=True))
-        self.create_or_update_user = UserCreatorOrUpdater()
-        self.validate_id_token = IDTokenValidatorFactory.create(
-            settings.RFC9068_ISSUER,
-            settings.RFC9068_AUDIENCE,
-            settings.RFC9068_JWKS_URL,
-        )
-        self.validate_access_token = RFC9068AccessTokenValidatorFactory.create()
 
-    @override
-    def authenticate(
-        self,
-        request: HttpRequest | None,
-        username: str | None = None,
-        password: str | None = None,
-        **kwargs: Any,
-    ) -> AbstractBaseUser | None:
-        """This receives the auth code and exchanges it for an
-        id token and access token and then validates them
-        """
-        if request is None:
-            return None
-
-        auth_code = request.GET.get("code")
-        if auth_code is None:
-            return None
-
-        oidc_state = self._validate_state(request)
-
-        id_token, access_token = self.get_tokens(
-            auth_code,
-            request.build_absolute_uri(reverse("oidc_authentication_callback")),
-            oidc_state.code_verifier,
-        )
-
-        parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
-        parsed_access_token = self.validate_access_token(access_token)
-
-        # TODO: Store tokens?
-
-        return self.create_or_update_user(parsed_access_token, parsed_id_token)
-
-    # TODO: Refactor: Split off into its own class
-    def _validate_state(self, request: HttpRequest) -> OidcState:
+class OidcSessionStateRetriever(OidcSessionStateRetrieverInterface):
+    def __call__(self, request: HttpRequest) -> OidcState:
         state = request.GET.get("state")
+        if state is None:
+            msg = "State is missing from request!"
+            raise SuspiciousOperation(msg)
+
         session_states = request.session.get("oidc_states", {})
 
         if state not in session_states:
-            msg = "State does not match!"
+            msg = "State not found in session!"
             raise SuspiciousOperation(msg)
 
         nonce = session_states[state].get("nonce", "INVALID")
@@ -247,3 +206,56 @@ class OIDCAuthenticationBackend(ModelBackend):
         request.session = request.session.__class__(request.session.session_key)
 
         return OidcState(nonce=nonce, code_verifier=code_verifier)
+
+
+class OIDCAuthenticationBackend(ModelBackend):
+    get_tokens: TokenRetrieverInterface
+    create_or_update_user: UserCreatorOrUpdaterInterface
+    validate_id_token: IDTokenValidatorInterface
+    validate_access_token: RFC9068AccessTokenValidatorInterface
+    get_oidc_state_from_session: OidcSessionStateRetrieverInterface
+
+    def __init__(self) -> None:
+        super()
+        self.get_tokens = TokenRetriever(Client(http2=True))
+        self.create_or_update_user = UserCreatorOrUpdater()
+        self.validate_id_token = IDTokenValidatorFactory.create(
+            settings.RFC9068_ISSUER,
+            settings.RFC9068_AUDIENCE,
+            settings.RFC9068_JWKS_URL,
+        )
+        self.validate_access_token = RFC9068AccessTokenValidatorFactory.create()
+        self.get_oidc_state_from_session = OidcSessionStateRetriever()
+
+    @override
+    def authenticate(
+        self,
+        request: HttpRequest | None,
+        username: str | None = None,
+        password: str | None = None,
+        **kwargs: Any,
+    ) -> AbstractBaseUser | None:
+        """This receives the auth code and exchanges it for an
+        id token and access token and then validates them
+        """
+        if request is None:
+            return None
+
+        auth_code = request.GET.get("code")
+        if auth_code is None:
+            return None
+
+        oidc_state = self.get_oidc_state_from_session(request)
+
+        id_token, access_token = self.get_tokens(
+            auth_code,
+            request.build_absolute_uri(reverse("oidc_authentication_callback")),
+            oidc_state.code_verifier,
+        )
+
+        parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
+        parsed_access_token = self.validate_access_token(access_token)
+
+        # TODO: Store tokens?
+
+        return self.create_or_update_user(parsed_access_token, parsed_id_token)
