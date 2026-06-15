@@ -16,7 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "coverage>=7.14.1",
-    "django-stubs>=6.0.3",
+    "django-stubs>=6.0.5",
     "ruff>=0.15.16",
     "selenium>=4.44.0",
     "ty>=0.0.44",
