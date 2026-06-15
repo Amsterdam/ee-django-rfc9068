@@ -15,6 +15,7 @@ from django_rfc9068.authentication import (
     AccessTokenMissingError,
     IdTokenMissingError,
     OIDCAuthenticationBackend,
+    OidcSessionStateRetriever,
     TokenRetriever,
     TokenRetrieverInterface,
     UserCreatorOrUpdater,
@@ -195,30 +196,72 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.backend.validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]
         self.backend.create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]
 
-    def test_fails_when_nonce_is_missing(self) -> None:
+
+class TestOidcSessionStateRetriever(TestCase):
+    def setUp(self) -> None:
+        self.retrieve = OidcSessionStateRetriever()
+
+    def test_raises_when_state_is_not_in_query_parameters(self) -> None:
         request = Mock(HttpRequest)
-        request.GET = {"code": "supersecretauthcode", "state": "testing"}
-        request.session = SessionDict()
-        request.session["oidc_states"] = {"testing": {"code_verifier": ""}}
+        request.GET = {}
 
         with self.assertRaises(SuspiciousOperation) as exc_info:
-            self.backend.authenticate(request)
+            self.retrieve(request)
+
+        self.assertEqual(str(exc_info.exception), "State is missing from request!")
+
+    def test_raises_when_state_is_not_in_session_states(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"state": "somestatefulvalue"}
+        request.session = SessionDict()
+
+        with self.assertRaises(SuspiciousOperation) as exc_info:
+            self.retrieve(request)
+
+        self.assertEqual(str(exc_info.exception), "State not found in session!")
+
+    def test_raises_when_nonce_is_missing(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"state": "somestatefulvalue"}
+        request.session = SessionDict()
+        request.session["oidc_states"] = {"somestatefulvalue": {}}
+
+        with self.assertRaises(SuspiciousOperation) as exc_info:
+            self.retrieve(request)
 
         self.assertEqual(
             str(exc_info.exception),
             "Nonce seems to be missing from session!",
         )
 
-    def test_fails_when_code_verifier_is_missing(self) -> None:
+    def test_raises_when_code_verifier_is_missing(self) -> None:
         request = Mock(HttpRequest)
-        request.GET = {"code": "supersecretauthcode", "state": "testing"}
+        request.GET = {"state": "somestatefulvalue"}
         request.session = SessionDict()
-        request.session["oidc_states"] = {"testing": {"nonce": ""}}
+        request.session["oidc_states"] = {"somestatefulvalue": {"nonce": ""}}
 
         with self.assertRaises(SuspiciousOperation) as exc_info:
-            self.backend.authenticate(request)
+            self.retrieve(request)
 
         self.assertEqual(
             str(exc_info.exception),
             "Code verifier seems to be missing from session!",
         )
+
+    def test_retrieves_state_from_session(self) -> None:
+        request = Mock(HttpRequest)
+        request.GET = {"state": "somestatefulvalue"}
+        request.session = SessionDict()
+        request.session["oidc_states"] = {
+            "somestatefulvalue": {
+                "nonce": "nonce_value",
+                "code_verifier": "verifier_value",
+            },
+        }
+
+        state = self.retrieve(request)
+
+        self.assertEqual(state.nonce, "nonce_value")
+        self.assertEqual(state.code_verifier, "verifier_value")
+        # There is no db here, so in this test case the session will be empty
+        self.assertEqual(request.session, {})
