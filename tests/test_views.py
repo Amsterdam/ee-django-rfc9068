@@ -207,3 +207,68 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseBadRequest)
         self.assertEqual(response.status_code, 400)
+
+
+class TestOIDCAuthenticationLogoutView(TransactionTestCase):
+    def setUp(self) -> None:
+        self.user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+            "user",
+            password="user",  # noqa: S106
+            email="someoneelse@example.com",
+        )
+        self.path = reverse("oidc_authentication_logout")
+
+    def test_redirects_when_user_not_authenticated_and_no_session(self) -> None:
+        response = self.client.post(self.path)
+
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.url,  # ty: ignore[unresolved-attribute]
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout",
+        )
+
+    def test_redirects_when_user_not_authenticated_and_session(self) -> None:
+        session = self.client.session
+        session["id_token"] = "our-id-token"  # noqa: S105
+        session.save()
+
+        response = self.client.post(self.path)
+
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.url,  # ty: ignore[unresolved-attribute]
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin",
+        )
+        self.assertTrue(self.client.session.is_empty())
+
+    def test_redirects_when_user_authenticated_and_no_session(self) -> None:
+        self.client.force_login(self.user)
+
+        response = self.client.post(self.path)
+
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.url,  # ty: ignore[unresolved-attribute]
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout",
+        )
+        self.assertTrue(self.client.session.is_empty())
+
+    def test_redirects_when_user_authenticated_and_session(self) -> None:
+        self.client.force_login(self.user)
+
+        session = self.client.session
+        session["id_token"] = "our-id-token"  # noqa: S105
+        session.save()
+
+        response = self.client.post(self.path)
+
+        self.assertIsInstance(response, HttpResponseRedirect)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response.url,  # ty: ignore[unresolved-attribute]
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin",
+        )
+        self.assertTrue(self.client.session.is_empty())

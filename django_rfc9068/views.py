@@ -131,22 +131,27 @@ class OIDCAuthenticationLogoutView(View):
 
     def post(self, request: HttpRequest) -> HttpResponse:
         """https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout"""
-        id_token_hint = request.session.get("id_token")
+        session = request.session
+        id_token_hint = session.get("id_token")
 
-        if request.user.is_authenticated:
-            auth.logout(request)
+        if "id_token" in session:
+            del session["id_token"]
+
+        auth.logout(request)
 
         url = settings.RFC9068_END_SESSION_ENDPOINT
         parsed_url = urlparse(url)
         parsed_query = parse_qsl(parsed_url.query)
 
-        post_logout_redirect_uri = request.build_absolute_uri(
-            settings.RFC9068_POST_LOGOUT_REDIRECT_URI,
-        )
-        parsed_query.append(("post_logout_redirect_uri", post_logout_redirect_uri))
-
         if isinstance(id_token_hint, str):
+            # When specifying the `post_logout_redirect_uri`, the `id_token_hint`
+            # is mandatory
             parsed_query.append(("id_token_hint", id_token_hint))
+
+            post_logout_redirect_uri = request.build_absolute_uri(
+                settings.RFC9068_POST_LOGOUT_REDIRECT_URI,
+            )
+            parsed_query.append(("post_logout_redirect_uri", post_logout_redirect_uri))
 
         query = urlencode(parsed_query)
         url = urlunparse(parsed_url._replace(query=query))
