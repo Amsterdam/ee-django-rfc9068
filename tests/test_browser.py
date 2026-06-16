@@ -1,6 +1,6 @@
-
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from selenium.common import NoSuchElementException
 from selenium.webdriver import ChromeOptions, Remote
 from selenium.webdriver.common.by import By
 
@@ -25,7 +25,7 @@ class TestAdminLogin(StaticLiveServerTestCase):
         super().tearDownClass()
 
     def test_admin_login(self) -> None:
-        UserModel.objects.create_superuser( # ty: ignore[unresolved-attribute]
+        UserModel.objects.create_superuser(  # ty: ignore[unresolved-attribute]
             "ff74b3f3-f174-4a28-a059-f776d34ffbc1",
             "admin@example.com",
         )
@@ -45,3 +45,14 @@ class TestAdminLogin(StaticLiveServerTestCase):
             "/html/body/div/header/div[2]/strong",
         )
         self.assertEqual(element.text, "FF74B3F3-F174-4A28-A059-F776D34FFBC1")
+
+    def test_admin_logout(self) -> None:
+        # Redirects to Keycloak which should redirect us to the admin login page
+        self.selenium.find_element(By.ID, "logout-form-button").click()
+
+        # The login page has the login button
+        self.selenium.find_element(By.ID, "login-button")
+
+        # But no logout button
+        with self.assertRaises(NoSuchElementException):
+            self.selenium.find_element(By.ID, "logout-form-button")
