@@ -58,7 +58,7 @@
                 {% endif %}
                 <form id="logout-form" method="post" action="{% url 'oidc_authentication_logout' %}">
                     {% csrf_token %}
-                    <button type="submit">{% translate 'Log out' %}</button>
+                    <button id="logout-form-button" type="submit">{% translate 'Log out' %}</button>
                 </form>
                 {% include "admin/color_theme_toggle.html" %}
             {% endblock %}
