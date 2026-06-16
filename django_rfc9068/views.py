@@ -2,7 +2,7 @@ import logging
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 from typing import Literal
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse, parse_qsl, urlunparse
 
 from django.conf import settings
 from django.contrib import auth
@@ -130,9 +130,20 @@ class OIDCAuthenticationLogoutView(View):
     """Logs out the current user and redirects to the login page"""
 
     def post(self, request: HttpRequest) -> HttpResponse:
-        # TODO: Handle back-/front-channel logouts correctly
-        # TODO: https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout
+        """https://openid.net/specs/openid-connect-rpinitiated-1_0.html#RPLogout"""
 
-        auth.logout(request)
+        if request.user.is_authenticated:
+            auth.logout(request)
 
-        return HttpResponseRedirect("/")
+        id_token_hint = request.session.get("id_token")
+        url = settings.RFC9068_END_SESSION_ENDPOINT
+        parsed_url = urlparse(url)
+        parsed_query = parse_qsl(parsed_url.query)
+
+        if isinstance(id_token_hint, str):
+            parsed_query.append(("id_token_hint", id_token_hint))
+
+        query = urlencode(parsed_query)
+        url = urlunparse(parsed_url._replace(query=query))
+
+        return HttpResponseRedirect(url)
