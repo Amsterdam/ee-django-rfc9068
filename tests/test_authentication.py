@@ -17,6 +17,7 @@ from django_rfc9068.authentication import (
     OIDCAuthenticationBackend,
     OidcSessionStateRetriever,
     OidcSessionStateRetrieverInterface,
+    SessionTokenStorer,
     SessionTokenStorerInterface,
     TokenRetriever,
     TokenRetrieverInterface,
@@ -270,4 +271,16 @@ class TestOidcSessionStateRetriever(TestCase):
         self.assertEqual(request.session, {})
 
 
-# TODO: Test TokenStorer
+class TestSessionTokenStorer(TestCase):
+    def setUp(self) -> None:
+        self.store = SessionTokenStorer()
+
+    def test_stores_token_in_session(self) -> None:
+        request = Mock(HttpRequest)
+        request.session = SessionDict()
+        request.session.save = Mock()  # ty: ignore[invalid-assignment]
+
+        self.store(request, "our-id-token")
+
+        request.session.save.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.assertEqual(request.session.get("id_token"), "our-id-token")
