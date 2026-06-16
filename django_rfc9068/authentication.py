@@ -208,15 +208,30 @@ class OidcSessionStateRetriever(OidcSessionStateRetrieverInterface):
         return OidcState(nonce=nonce, code_verifier=code_verifier)
 
 
+class SessionTokenStorerInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, request: HttpRequest, id_token: str) -> None: ...
+
+
+class SessionTokenStorer(SessionTokenStorerInterface):
+    def __call__(self, request: HttpRequest, id_token: str) -> None:
+        session = request.session
+        session["id_token"] = id_token
+        session.save()
+
+
 class OIDCAuthenticationBackend(ModelBackend):
     get_tokens: TokenRetrieverInterface
     create_or_update_user: UserCreatorOrUpdaterInterface
     validate_id_token: IDTokenValidatorInterface
     validate_access_token: RFC9068AccessTokenValidatorInterface
     get_oidc_state_from_session: OidcSessionStateRetrieverInterface
+    store_token_in_session: SessionTokenStorerInterface
 
     def __init__(self) -> None:
         super()
+        # TODO: See if we can inject these by specifying a factory method instead of
+        #  the class in the settings
         self.get_tokens = TokenRetriever(Client(http2=True))
         self.create_or_update_user = UserCreatorOrUpdater()
         self.validate_id_token = IDTokenValidatorFactory.create(
@@ -226,6 +241,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         )
         self.validate_access_token = RFC9068AccessTokenValidatorFactory.create()
         self.get_oidc_state_from_session = OidcSessionStateRetriever()
+        self.store_token_in_session = SessionTokenStorer()
 
     @override
     def authenticate(
@@ -256,6 +272,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
         parsed_access_token = self.validate_access_token(access_token)
 
-        # TODO: Store tokens?
+        # TODO: Store access token?
+        self.store_token_in_session(request, id_token)
 
         return self.create_or_update_user(parsed_access_token, parsed_id_token)

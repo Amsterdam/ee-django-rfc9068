@@ -17,6 +17,8 @@ from django_rfc9068.authentication import (
     OIDCAuthenticationBackend,
     OidcSessionStateRetriever,
     OidcSessionStateRetrieverInterface,
+    SessionTokenStorer,
+    SessionTokenStorerInterface,
     TokenRetriever,
     TokenRetrieverInterface,
     UserCreatorOrUpdater,
@@ -162,6 +164,7 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.backend.validate_access_token = Mock(RFC9068AccessTokenValidatorInterface)
         self.backend.get_oidc_state_from_session = (
             Mock(OidcSessionStateRetrieverInterface))
+        self.backend.store_token_in_session = Mock(SessionTokenStorerInterface)
 
     def test_returns_none_when_request_is_none(self) -> None:
         user = self.backend.authenticate(None)
@@ -266,3 +269,18 @@ class TestOidcSessionStateRetriever(TestCase):
         self.assertEqual(state.code_verifier, "verifier_value")
         # There is no db here, so in this test case the session will be empty
         self.assertEqual(request.session, {})
+
+
+class TestSessionTokenStorer(TestCase):
+    def setUp(self) -> None:
+        self.store = SessionTokenStorer()
+
+    def test_stores_token_in_session(self) -> None:
+        request = Mock(HttpRequest)
+        request.session = SessionDict()
+        request.session.save = Mock()  # ty: ignore[invalid-assignment]
+
+        self.store(request, "our-id-token")
+
+        request.session.save.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.assertEqual(request.session.get("id_token"), "our-id-token")
