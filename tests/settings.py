@@ -61,3 +61,4 @@ RFC9068_TOKEN_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid
 RFC9068_JWKS_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
 RFC9068_ISSUER = "http://localhost:8002/realms/django-rfc9068"
 RFC9068_AUDIENCE = "django-rfc9068"
+RFC9068_END_SESSION_ENDPOINT = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
