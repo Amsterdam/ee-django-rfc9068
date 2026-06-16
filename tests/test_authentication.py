@@ -17,6 +17,7 @@ from django_rfc9068.authentication import (
     OIDCAuthenticationBackend,
     OidcSessionStateRetriever,
     OidcSessionStateRetrieverInterface,
+    SessionTokenStorerInterface,
     TokenRetriever,
     TokenRetrieverInterface,
     UserCreatorOrUpdater,
@@ -162,6 +163,7 @@ class TestOIDCAuthenticationBackend(TestCase):
         self.backend.validate_access_token = Mock(RFC9068AccessTokenValidatorInterface)
         self.backend.get_oidc_state_from_session = (
             Mock(OidcSessionStateRetrieverInterface))
+        self.backend.store_token_in_session = Mock(SessionTokenStorerInterface)
 
     def test_returns_none_when_request_is_none(self) -> None:
         user = self.backend.authenticate(None)
@@ -266,3 +268,6 @@ class TestOidcSessionStateRetriever(TestCase):
         self.assertEqual(state.code_verifier, "verifier_value")
         # There is no db here, so in this test case the session will be empty
         self.assertEqual(request.session, {})
+
+
+# TODO: Test TokenStorer
