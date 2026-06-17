@@ -24,10 +24,10 @@ logger = logging.getLogger(__name__)
 class OIDCAuthenticationRequestView(View):
     """Redirect to provider authentication url.
     The properties below are specified as nullable types, while in the constructor
-    we do allow initialization if they are None. Hence, these properties are never
+    we do not allow initialization if they are None. Hence, these properties are never
     None from the perspective of the code in the methods.
     The reason for this is that the dependencies need to be injected by Django, using
-    the .as_view() declaration in urls.py and it will not do that if declared
+    the .as_view() declaration in urls.py, and it will not do that if declared
     properties do not have a default value as they would technically be missing from
     the class definition.
     """
