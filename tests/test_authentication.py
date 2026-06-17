@@ -157,14 +157,14 @@ class SessionDict(dict):
 
 class TestOIDCAuthenticationBackend(TestCase):
     def setUp(self) -> None:
-        self.backend = OIDCAuthenticationBackend()
-        self.backend.get_tokens = Mock(TokenRetrieverInterface)
-        self.backend.create_or_update_user = Mock(UserCreatorOrUpdaterInterface)
-        self.backend.validate_id_token = Mock(IDTokenValidatorInterface)
-        self.backend.validate_access_token = Mock(RFC9068AccessTokenValidatorInterface)
-        self.backend.get_oidc_state_from_session = (
-            Mock(OidcSessionStateRetrieverInterface))
-        self.backend.store_token_in_session = Mock(SessionTokenStorerInterface)
+        self.backend = OIDCAuthenticationBackend(
+            Mock(TokenRetrieverInterface),
+            Mock(UserCreatorOrUpdaterInterface),
+            Mock(IDTokenValidatorInterface),
+            Mock(RFC9068AccessTokenValidatorInterface),
+            Mock(OidcSessionStateRetrieverInterface),
+            Mock(SessionTokenStorerInterface),
+        )
 
     def test_returns_none_when_request_is_none(self) -> None:
         user = self.backend.authenticate(None)
@@ -188,17 +188,17 @@ class TestOIDCAuthenticationBackend(TestCase):
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
 
-        self.backend.get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]
+        self.backend._get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]  # noqa: SLF001
         user_mock = Mock(AbstractUser)
-        self.backend.create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]
+        self.backend._create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]  # noqa: SLF001
 
         user = self.backend.authenticate(request)
 
         self.assertIs(user, user_mock)
-        self.backend.get_tokens.assert_called_once()  # ty: ignore[unresolved-attribute]
-        self.backend.validate_id_token.assert_called_once()  # ty: ignore[unresolved-attribute]
-        self.backend.validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]
-        self.backend.create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]
+        self.backend._get_tokens.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._validate_id_token.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
 
 
 class TestOidcSessionStateRetriever(TestCase):
