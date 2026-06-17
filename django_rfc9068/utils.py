@@ -1,7 +1,9 @@
 from abc import ABCMeta, abstractmethod
 from base64 import urlsafe_b64encode
 from hashlib import sha256
+from typing import Literal
 
+from django.http import HttpRequest
 from django.utils.crypto import get_random_string
 from django.utils.encoding import force_bytes
 
@@ -58,3 +60,43 @@ class CodeChallengeGenerator(CodeChallengeGeneratorInterface):
         ).decode("utf-8")
 
         return code_challenge.rstrip("=")
+
+
+class SessionStateStorerInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(
+        self,
+        request: HttpRequest,
+        state: str,
+        nonce: str,
+        code_verifier: str,
+    ) -> None: ...
+
+
+class SessionStateStorer(SessionStateStorerInterface):
+    MAX_STATES: Literal[10] = 10
+
+    def __call__(
+        self,
+        request: HttpRequest,
+        state: str,
+        nonce: str,
+        code_verifier: str,
+    ) -> None:
+        """We support multiple states in the session in order to allow parallel
+        logins
+        """
+        states = request.session.get("oidc_states", {})
+
+        if not isinstance(states, dict):
+            msg = "States should be a dict!"
+            raise TypeError(msg)
+
+        if state not in states:
+            states[state] = {"nonce": nonce, "code_verifier": code_verifier}
+
+        while len(states) > self.MAX_STATES:
+            key = next(iter(states))
+            states.pop(key)
+
+        request.session["oidc_states"] = states

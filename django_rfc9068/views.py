@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Literal
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from django.conf import settings
@@ -15,6 +15,7 @@ from django_rfc9068.utils import (
     CodeChallengeGeneratorInterface,
     CodeVerifierGeneratorInterface,
     NonceGeneratorInterface,
+    SessionStateStorerInterface,
     StateGeneratorInterface,
 )
 
@@ -32,11 +33,11 @@ class OIDCAuthenticationRequestView(View):
     the class definition.
     """
 
-    MAX_STATES: Literal[10] = 10
     _generate_state: StateGeneratorInterface | None = None
     _generate_nonce: NonceGeneratorInterface | None = None
     _generate_code_verifier: CodeVerifierGeneratorInterface | None = None
     _generate_code_challenge: CodeChallengeGeneratorInterface | None = None
+    _store_state_to_session: SessionStateStorerInterface | None = None
 
     def __init__(self, **kwargs: dict[str, Any]) -> None:
         super().__init__(**kwargs)
@@ -44,7 +45,8 @@ class OIDCAuthenticationRequestView(View):
         if (self._generate_state is None
             or self._generate_nonce is None
             or self._generate_code_verifier is None
-            or self._generate_code_challenge is None):
+            or self._generate_code_challenge is None
+            or self._store_state_to_session is None):
             msg = ("Has `OIDCAuthenticationRequestView` been passed its dependencies"
                    " in `.as_view()`?")
             raise ImproperlyConfigured(msg)
@@ -76,34 +78,9 @@ class OIDCAuthenticationRequestView(View):
         query = urlencode(parameters)
         redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
 
-        self._store_state_to_session(request, state, nonce, code_verifier)
+        self._store_state_to_session(request, state, nonce, code_verifier)  # ty: ignore[call-non-callable]
 
         return HttpResponseRedirect(redirect_url)
-
-    def _store_state_to_session(
-        self,
-        request: HttpRequest,
-        state: str,
-        nonce: str,
-        code_verifier: str,
-    ) -> None:
-        """We support multiple states in the session in order to allow parallel
-        logins
-        """
-        states = request.session.get("oidc_states", {})
-
-        if not isinstance(states, dict):
-            msg = "States should be a dict!"
-            raise TypeError(msg)
-
-        if state not in states:
-            states[state] = {"nonce": nonce, "code_verifier": code_verifier}
-
-        while len(states) > self.MAX_STATES:
-            key = next(iter(states))
-            states.pop(key)
-
-        request.session["oidc_states"] = states
 
 
 class OIDCAuthenticationCallbackView(View):
