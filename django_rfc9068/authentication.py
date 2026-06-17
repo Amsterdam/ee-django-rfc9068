@@ -221,27 +221,30 @@ class SessionTokenStorer(SessionTokenStorerInterface):
 
 
 class OIDCAuthenticationBackend(ModelBackend):
-    get_tokens: TokenRetrieverInterface
-    create_or_update_user: UserCreatorOrUpdaterInterface
-    validate_id_token: IDTokenValidatorInterface
-    validate_access_token: RFC9068AccessTokenValidatorInterface
-    get_oidc_state_from_session: OidcSessionStateRetrieverInterface
-    store_token_in_session: SessionTokenStorerInterface
+    _get_tokens: TokenRetrieverInterface
+    _create_or_update_user: UserCreatorOrUpdaterInterface
+    _validate_id_token: IDTokenValidatorInterface
+    _validate_access_token: RFC9068AccessTokenValidatorInterface
+    _get_oidc_state_from_session: OidcSessionStateRetrieverInterface
+    _store_token_in_session: SessionTokenStorerInterface
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        token_retriever: TokenRetrieverInterface,
+        user_creator_updater: UserCreatorOrUpdaterInterface,
+        id_token_validator: IDTokenValidatorInterface,
+        access_token_validator: RFC9068AccessTokenValidatorInterface,
+        oidc_state_retriever: OidcSessionStateRetrieverInterface,
+        session_token_storer: SessionTokenStorerInterface,
+    ) -> None:
         super()
-        # TODO: See if we can inject these by specifying a factory method instead of
-        #  the class in the settings
-        self.get_tokens = TokenRetriever(Client(http2=True))
-        self.create_or_update_user = UserCreatorOrUpdater()
-        self.validate_id_token = IDTokenValidatorFactory.create(
-            settings.RFC9068_ISSUER,
-            settings.RFC9068_AUDIENCE,
-            settings.RFC9068_JWKS_URL,
-        )
-        self.validate_access_token = RFC9068AccessTokenValidatorFactory.create()
-        self.get_oidc_state_from_session = OidcSessionStateRetriever()
-        self.store_token_in_session = SessionTokenStorer()
+
+        self._get_tokens = token_retriever
+        self._create_or_update_user = user_creator_updater
+        self._validate_id_token = id_token_validator
+        self._validate_access_token = access_token_validator
+        self._get_oidc_state_from_session = oidc_state_retriever
+        self._store_token_in_session = session_token_storer
 
     @override
     def authenticate(
@@ -261,18 +264,34 @@ class OIDCAuthenticationBackend(ModelBackend):
         if auth_code is None:
             return None
 
-        oidc_state = self.get_oidc_state_from_session(request)
+        oidc_state = self._get_oidc_state_from_session(request)
 
-        id_token, access_token = self.get_tokens(
+        id_token, access_token = self._get_tokens(
             auth_code,
             request.build_absolute_uri(reverse("oidc_authentication_callback")),
             oidc_state.code_verifier,
         )
 
-        parsed_id_token = self.validate_id_token(id_token, oidc_state.nonce)
-        parsed_access_token = self.validate_access_token(access_token)
+        parsed_id_token = self._validate_id_token(id_token, oidc_state.nonce)
+        parsed_access_token = self._validate_access_token(access_token)
 
         # TODO: Store access token?
-        self.store_token_in_session(request, id_token)
+        self._store_token_in_session(request, id_token)
 
-        return self.create_or_update_user(parsed_access_token, parsed_id_token)
+        return self._create_or_update_user(parsed_access_token, parsed_id_token)
+
+
+
+def create_authentication_backend() -> OIDCAuthenticationBackend:
+    return OIDCAuthenticationBackend(
+        TokenRetriever(Client(http2=True)),
+        UserCreatorOrUpdater(),
+        IDTokenValidatorFactory.create(
+            settings.RFC9068_ISSUER,
+            settings.RFC9068_AUDIENCE,
+            settings.RFC9068_JWKS_URL,
+        ),
+        RFC9068AccessTokenValidatorFactory.create(),
+        OidcSessionStateRetriever(),
+        SessionTokenStorer(),
+    )
