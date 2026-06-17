@@ -1,5 +1,11 @@
 from django.urls import path
 
+from django_rfc9068.utils import (
+    CodeChallengeGenerator,
+    CodeVerifierGenerator,
+    NonceGenerator,
+    StateGenerator,
+)
 from django_rfc9068.views import (
     OIDCAuthenticationCallbackView,
     OIDCAuthenticationLogoutView,
@@ -9,7 +15,12 @@ from django_rfc9068.views import (
 urlpatterns = [
     path(
         "authenticate/",
-        OIDCAuthenticationRequestView.as_view(),
+        OIDCAuthenticationRequestView.as_view(
+            _generate_state=StateGenerator(),
+            _generate_nonce=NonceGenerator(),
+            _generate_code_verifier=CodeVerifierGenerator(),
+            _generate_code_challenge=CodeChallengeGenerator(),
+        ),
         name="oidc_authentication_request",
     ),
     path(

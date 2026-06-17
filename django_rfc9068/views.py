@@ -1,26 +1,53 @@
 import logging
-from base64 import urlsafe_b64encode
-from hashlib import sha256
-from typing import Literal
+from typing import Any, Literal
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from django.conf import settings
 from django.contrib import auth
 from django.contrib.sessions.exceptions import SuspiciousSession
+from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
-from django.utils.crypto import get_random_string
-from django.utils.encoding import force_bytes
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
+
+from django_rfc9068.utils import (
+    CodeChallengeGeneratorInterface,
+    CodeVerifierGeneratorInterface,
+    NonceGeneratorInterface,
+    StateGeneratorInterface,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class OIDCAuthenticationRequestView(View):
-    """Redirect to provider authentication url"""
+    """Redirect to provider authentication url.
+    The properties below are specified as nullable types, while in the constructor
+    we do allow initialization if they are None. Hence, these properties are never
+    None from the perspective of the code in the methods.
+    The reason for this is that the dependencies need to be injected by Django, using
+    the .as_view() declaration in urls.py and it will not do that if declared
+    properties do not have a default value as they would technically be missing from
+    the class definition.
+    """
 
     MAX_STATES: Literal[10] = 10
+    _generate_state: StateGeneratorInterface | None = None
+    _generate_nonce: NonceGeneratorInterface | None = None
+    _generate_code_verifier: CodeVerifierGeneratorInterface | None = None
+    _generate_code_challenge: CodeChallengeGeneratorInterface | None = None
+
+    def __init__(self, **kwargs: dict[str, Any]) -> None:
+        super().__init__(**kwargs)
+
+        if (self._generate_state is None
+            or self._generate_nonce is None
+            or self._generate_code_verifier is None
+            or self._generate_code_challenge is None):
+            msg = ("Has `OIDCAuthenticationRequestView` been passed its dependencies"
+                   " in `.as_view()`?")
+            raise ImproperlyConfigured(msg)
 
     def get(self, request: HttpRequest) -> HttpResponse:
         request.session["oidc_login_next"] = request.GET.get("next")
@@ -29,22 +56,10 @@ class OIDCAuthenticationRequestView(View):
         logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key},"
                      f" {request.session['oidc_login_next']}")
 
-        state = get_random_string(32)
-        nonce = get_random_string(32)
-        code_verifier = get_random_string(64)
-        # code_verifier = high-entropy cryptographic random STRING using the
-        #    unreserved characters [A-Z] / [a-z] / [0-9] / "-" / "." / "_" / "~"
-        #    from Section 2.3 of [RFC3986], with a minimum length of 43 characters
-        #    and a maximum length of 128 characters.
-
-        code_challenge = urlsafe_b64encode(
-            force_bytes(
-                sha256(
-                    code_verifier.encode("ascii"),
-                ).digest(),
-            ),
-        ).decode("utf-8")
-        code_challenge = code_challenge.rstrip("=")
+        state = self._generate_state()  # ty: ignore[call-non-callable]
+        nonce = self._generate_nonce()  # ty: ignore[call-non-callable]
+        code_verifier = self._generate_code_verifier()  # ty: ignore[call-non-callable]
+        code_challenge = self._generate_code_challenge(code_verifier)  # ty: ignore[call-non-callable]
 
         parameters = {
             "response_type": "code",
