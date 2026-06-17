@@ -26,7 +26,7 @@ INSTALLED_APPS = [
     "tests",
 ]
 AUTHENTICATION_BACKENDS = [
-    "django_rfc9068.authentication.OIDCAuthenticationBackend",
+    "django_rfc9068.authentication.create_authentication_backend",
 ]
 ROOT_URLCONF = "tests.urls"
 SESSION_ENGINE = "django.contrib.sessions.backends.cache"
