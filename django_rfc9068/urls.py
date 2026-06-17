@@ -4,6 +4,7 @@ from django_rfc9068.utils import (
     CodeChallengeGenerator,
     CodeVerifierGenerator,
     NonceGenerator,
+    SessionStateStorer,
     StateGenerator,
 )
 from django_rfc9068.views import (
@@ -20,6 +21,7 @@ urlpatterns = [
             _generate_nonce=NonceGenerator(),
             _generate_code_verifier=CodeVerifierGenerator(),
             _generate_code_challenge=CodeChallengeGenerator(),
+            _store_state_to_session=SessionStateStorer(),
         ),
         name="oidc_authentication_request",
     ),
