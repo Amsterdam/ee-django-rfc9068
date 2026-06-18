@@ -17,8 +17,11 @@ from django_rfc9068.authentication import (
     OIDCAuthenticationBackend,
     OidcSessionStateRetriever,
     OidcSessionStateRetrieverInterface,
+    RefreshTokenMissingError,
     SessionTokenStorer,
     SessionTokenStorerInterface,
+    TokenResponseProcessor,
+    TokenResponseProcessorInterface,
     TokenRetriever,
     TokenRetrieverInterface,
     UserCreatorOrUpdater,
@@ -30,10 +33,57 @@ from django_rfc9068.id_token import Payload as IDTokenPayload
 UserModel = get_user_model()
 
 
+class TestTokenResponseProcessor(TestCase):
+    def setUp(self) -> None:
+        self.process = TokenResponseProcessor()
+
+    def test_when_response_status_is_not_2xx_exception_is_raised(self) -> None:
+        error = HTTPStatusError(
+            "Test error",
+            request=Mock(Request),
+            response=Mock(Response),
+        )
+        response = Mock(Response)
+        response.raise_for_status.side_effect = error
+
+        with self.assertRaises(HTTPStatusError) as context:
+            self.process(response)
+
+        self.assertIs(context.exception, error)
+
+    def test_exception_is_raised_when_id_token_is_missing(self) -> None:
+        response = Mock(Response)
+        response.json.return_value = {"access_token": "supersecurestring", "refresh_token": "refresh"}
+
+        with self.assertRaises(IdTokenMissingError):
+            self.process(response)
+
+    def test_exception_is_raised_when_access_token_is_missing(self) -> None:
+        response = Mock(Response)
+        response.json.return_value = {"id_token": "supersecurestring", "refresh_token": "refresh"}
+
+        with self.assertRaises(AccessTokenMissingError):
+            self.process(response)
+
+    def test_exception_is_raised_when_refresh_token_is_missing(self) -> None:
+        response = Mock(Response)
+        response.json.return_value = {"id_token": "supersecurestring", "access_token": "supersecurestring"}
+
+        with self.assertRaises(RefreshTokenMissingError):
+            self.process(response)
+
+
 class TestTokenRetriever(TestCase):
     def setUp(self) -> None:
+        self.access_token = "thisisanaccesstoken"  # noqa: S105
+        self.id_token = "thisisanidtoken"  # noqa: S105
+        self.refresh_token = "thisisarefreshtoken"  # noqa: S105
         self.client = Mock(Client)
-        self.retrieve_tokens = TokenRetriever(self.client)
+        self.response_processor = Mock(
+            TokenResponseProcessorInterface,
+            return_value=(self.id_token, self.access_token, self.refresh_token),
+        )
+        self.retrieve_tokens = TokenRetriever(self.client, self.response_processor)
 
     def test_httpx_exceptions_are_still_raised(self) -> None:
         error = ValueError("Test error")
@@ -45,55 +95,17 @@ class TestTokenRetriever(TestCase):
         self.assertIs(context.exception, error)
         self.client.close.assert_called_once()
 
-    def test_when_response_status_is_not_2xx_exception_is_raised(self) -> None:
-        error = HTTPStatusError(
-            "Test error",
-            request=Mock(Request),
-            response=Mock(Response),
-        )
-        response = Mock(Response)
-        response.raise_for_status.side_effect = error
-        self.client.post.return_value = response
-
-        with self.assertRaises(HTTPStatusError) as context:
-            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
-
-        self.assertIs(context.exception, error)
-
-    def test_exception_is_raised_when_id_token_is_missing(self) -> None:
-        response = Mock(Response)
-        response.json.return_value = {"access_token": "supersecurestring"}
-        self.client.post.return_value = response
-
-        with self.assertRaises(IdTokenMissingError):
-            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
-
-    def test_exception_is_raised_when_access_token_is_missing(self) -> None:
-        response = Mock(Response)
-        response.json.return_value = {"id_token": "supersecurestring"}
-        self.client.post.return_value = response
-
-        with self.assertRaises(AccessTokenMissingError):
-            self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier")
-
     def test_token_retriever_can_retrieve_tokens(self) -> None:
-        access_token = "thisisanaccesstoken"  # noqa: S105
-        id_token = "thisisanidtoken"  # noqa: S105
-        refresh_token = "thisisarefreshtoken"  # noqa: S105
+
         response = Mock(Response)
-        response.json.return_value = {
-            "access_token": access_token,
-            "id_token": id_token,
-            "refresh_token": refresh_token,
-        }
         self.client.post.return_value = response
 
         retrieved_id_token, retrieved_access_token, retrieved_refresh_token = (
             self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier"))
 
-        self.assertEqual(retrieved_access_token, access_token)
-        self.assertEqual(retrieved_id_token, id_token)
-        self.assertEqual(retrieved_refresh_token, refresh_token)
+        self.assertEqual(retrieved_access_token, self.access_token)
+        self.assertEqual(retrieved_id_token, self.id_token)
+        self.assertEqual(retrieved_refresh_token, self.refresh_token)
 
 
 class TestUserCreatorOrUpdater(TransactionTestCase):
