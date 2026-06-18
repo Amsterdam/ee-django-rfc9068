@@ -118,6 +118,12 @@ class OIDCAuthenticationLogoutView(View):
         if "id_token" in session:
             del session["id_token"]
 
+        if "parsed_id_token" in session:
+            del session["parsed_id_token"]
+
+        if "refresh_token" in session:
+            del session["refresh_token"]
+
         auth.logout(request)
 
         url = settings.RFC9068_END_SESSION_ENDPOINT

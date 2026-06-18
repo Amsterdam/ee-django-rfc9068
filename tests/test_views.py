@@ -239,7 +239,7 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
             response.url,  # ty: ignore[unresolved-attribute]
-            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin",
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin%2F",
         )
         self.assertTrue(self.client.session.is_empty())
 
@@ -269,6 +269,6 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
             response.url,  # ty: ignore[unresolved-attribute]
-            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin",
+            "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin%2F",
         )
         self.assertTrue(self.client.session.is_empty())

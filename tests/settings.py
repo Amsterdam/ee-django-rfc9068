@@ -1,3 +1,4 @@
+# TODO: Add types
 ALLOWED_HOSTS = ["*"]
 ALLOWED_LOGIN_REDIRECT_HOSTS = ["localhost"]
 REQUIRE_HTTPS_LOGIN_REDIRECT_URL = False
@@ -62,4 +63,4 @@ RFC9068_JWKS_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-
 RFC9068_ISSUER = "http://localhost:8002/realms/django-rfc9068"
 RFC9068_AUDIENCE = "django-rfc9068"
 RFC9068_END_SESSION_ENDPOINT = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
-RFC9068_POST_LOGOUT_REDIRECT_URI = "/admin/login"
+RFC9068_POST_LOGOUT_REDIRECT_URI = "/admin/login/"

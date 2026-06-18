@@ -73,6 +73,9 @@ class IdTokenMissingError(TokenResponseError): ...
 class AccessTokenMissingError(TokenResponseError): ...
 
 
+class RefreshTokenMissingError(TokenResponseError): ...
+
+
 class TokenRetrieverInterface(metaclass=ABCMeta):
     @abstractmethod
     def __call__(
@@ -80,7 +83,7 @@ class TokenRetrieverInterface(metaclass=ABCMeta):
         auth_code: str,
         redirect_uri: str,
         code_verifier: str,
-    ) -> tuple[str, str]: ...
+    ) -> tuple[str, str, str]: ...
 
 
 class TokenRetriever(TokenRetrieverInterface):
@@ -94,7 +97,7 @@ class TokenRetriever(TokenRetrieverInterface):
         auth_code: str,
         redirect_uri: str,
         code_verifier: str,
-    ) -> tuple[str, str]:
+    ) -> tuple[str, str, str]:
         try:
             response = self.client.post(
                 settings.RFC9068_TOKEN_URL,
@@ -118,6 +121,7 @@ class TokenRetriever(TokenRetrieverInterface):
 
         id_token = response_body.get("id_token")
         access_token = response_body.get("access_token")
+        refresh_token = response_body.get("refresh_token")
 
         # Validate response
         if id_token is None:
@@ -128,7 +132,11 @@ class TokenRetriever(TokenRetrieverInterface):
             msg = "Expected access_token in response"
             raise AccessTokenMissingError(msg)
 
-        return id_token, access_token
+        if refresh_token is None:
+            msg = "Expected refresh_token in response"
+            raise RefreshTokenMissingError(msg)
+
+        return id_token, access_token, refresh_token
 
 
 class UserCreatorOrUpdaterInterface(metaclass=ABCMeta):
@@ -210,13 +218,26 @@ class OidcSessionStateRetriever(OidcSessionStateRetrieverInterface):
 
 class SessionTokenStorerInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(self, request: HttpRequest, id_token: str) -> None: ...
+    def __call__(
+        self, request: HttpRequest,
+        id_token: str,
+        refresh_token: str,
+        parsed_id_token: ParsedIDToken,
+    ) -> None: ...
 
 
 class SessionTokenStorer(SessionTokenStorerInterface):
-    def __call__(self, request: HttpRequest, id_token: str) -> None:
+    def __call__(
+        self,
+        request: HttpRequest,
+        id_token: str,
+        refresh_token: str,
+        parsed_id_token: ParsedIDToken,
+    ) -> None:
         session = request.session
         session["id_token"] = id_token
+        session["refresh_token"] = refresh_token
+        session["parsed_id_token"] = parsed_id_token
         session.save()
 
 
@@ -266,7 +287,7 @@ class OIDCAuthenticationBackend(ModelBackend):
 
         oidc_state = self._get_oidc_state_from_session(request)
 
-        id_token, access_token = self._get_tokens(
+        id_token, access_token, refresh_token = self._get_tokens(
             auth_code,
             request.build_absolute_uri(reverse("oidc_authentication_callback")),
             oidc_state.code_verifier,
@@ -276,7 +297,7 @@ class OIDCAuthenticationBackend(ModelBackend):
         parsed_access_token = self._validate_access_token(access_token)
 
         # TODO: Store access token?
-        self._store_token_in_session(request, id_token)
+        self._store_token_in_session(request, id_token, refresh_token, parsed_id_token)
 
         return self._create_or_update_user(parsed_access_token, parsed_id_token)
 
