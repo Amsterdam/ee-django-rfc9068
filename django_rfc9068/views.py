@@ -7,11 +7,11 @@ from django.contrib import auth
 from django.contrib.sessions.exceptions import SuspiciousSession
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
-from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from django_rfc9068.utils import (
+    AuthUrlBuilderInterface,
     CodeChallengeGeneratorInterface,
     CodeVerifierGeneratorInterface,
     NonceGeneratorInterface,
@@ -38,6 +38,7 @@ class OIDCAuthenticationRequestView(View):
     _generate_code_verifier: CodeVerifierGeneratorInterface | None = None
     _generate_code_challenge: CodeChallengeGeneratorInterface | None = None
     _store_state_to_session: SessionStateStorerInterface | None = None
+    _build_auth_url: AuthUrlBuilderInterface | None = None
 
     def __init__(self, **kwargs: dict[str, Any]) -> None:
         super().__init__(**kwargs)
@@ -46,7 +47,8 @@ class OIDCAuthenticationRequestView(View):
             or self._generate_nonce is None
             or self._generate_code_verifier is None
             or self._generate_code_challenge is None
-            or self._store_state_to_session is None):
+            or self._store_state_to_session is None
+            or self._build_auth_url is None):
             msg = ("Has `OIDCAuthenticationRequestView` been passed its dependencies"
                    " in `.as_view()`?")
             raise ImproperlyConfigured(msg)
@@ -63,20 +65,7 @@ class OIDCAuthenticationRequestView(View):
         code_verifier = self._generate_code_verifier()  # ty: ignore[call-non-callable]
         code_challenge = self._generate_code_challenge(code_verifier)  # ty: ignore[call-non-callable]
 
-        parameters = {
-            "response_type": "code",
-            "scope": settings.RFC9068_SCOPE or "openid profile email",
-            "client_id": settings.RFC9068_CLIENT_ID,
-            "redirect_uri": request.build_absolute_uri(
-                reverse("oidc_authentication_callback"),
-            ),
-            "state": state,
-            "nonce": nonce,
-            "code_challenge": code_challenge,
-            "code_challenge_method": "S256",
-        }
-        query = urlencode(parameters)
-        redirect_url = f"{settings.RFC9068_AUTH_URL}?{query}"
+        redirect_url = self._build_auth_url(request, state, nonce, code_challenge)  # ty: ignore[call-non-callable]
 
         self._store_state_to_session(request, state, nonce, code_verifier)  # ty: ignore[call-non-callable]
 
