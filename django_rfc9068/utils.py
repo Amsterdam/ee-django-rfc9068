@@ -2,8 +2,11 @@ from abc import ABCMeta, abstractmethod
 from base64 import urlsafe_b64encode
 from hashlib import sha256
 from typing import Literal
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.http import HttpRequest
+from django.urls import reverse
 from django.utils.crypto import get_random_string
 from django.utils.encoding import force_bytes
 
@@ -100,3 +103,44 @@ class SessionStateStorer(SessionStateStorerInterface):
             states.pop(key)
 
         request.session["oidc_states"] = states
+
+
+class AuthUrlBuilderInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(
+        self,
+        request: HttpRequest,
+        state: str,
+        nonce: str,
+        code_challenge: str,
+    ) -> str: ...
+
+
+class AuthUrlBuilder(AuthUrlBuilderInterface):
+    def __call__(
+        self,
+        request: HttpRequest,
+        state: str,
+        nonce: str,
+        code_challenge: str,
+        prompt: str | None = None,
+    ) -> str:
+        query_parameters = {
+            "response_type": "code",
+            "scope": settings.RFC9068_SCOPE,
+            "client_id": settings.RFC9068_CLIENT_ID,
+            "redirect_uri": request.build_absolute_uri(
+                reverse("oidc_authentication_callback"),
+            ),
+            "state": state,
+            "nonce": nonce,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+        }
+
+        if prompt is not None:
+            query_parameters["prompt"] = prompt
+
+        query = urlencode(query_parameters)
+
+        return f"{settings.RFC9068_AUTH_URL}?{query}"

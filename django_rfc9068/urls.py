@@ -1,6 +1,7 @@
 from django.urls import path
 
 from django_rfc9068.utils import (
+    AuthUrlBuilder,
     CodeChallengeGenerator,
     CodeVerifierGenerator,
     NonceGenerator,
@@ -22,6 +23,7 @@ urlpatterns = [
             _generate_code_verifier=CodeVerifierGenerator(),
             _generate_code_challenge=CodeChallengeGenerator(),
             _store_state_to_session=SessionStateStorer(),
+            _build_auth_url=AuthUrlBuilder(),
         ),
         name="oidc_authentication_request",
     ),
