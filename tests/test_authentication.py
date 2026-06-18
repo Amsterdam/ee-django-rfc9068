@@ -79,18 +79,21 @@ class TestTokenRetriever(TestCase):
     def test_token_retriever_can_retrieve_tokens(self) -> None:
         access_token = "thisisanaccesstoken"  # noqa: S105
         id_token = "thisisanidtoken"  # noqa: S105
+        refresh_token = "thisisarefreshtoken"  # noqa: S105
         response = Mock(Response)
         response.json.return_value = {
             "access_token": access_token,
             "id_token": id_token,
+            "refresh_token": refresh_token,
         }
         self.client.post.return_value = response
 
-        retrieved_id_token, retrieved_access_token = (
+        retrieved_id_token, retrieved_access_token, retrieved_refresh_token = (
             self.retrieve_tokens("auth_code", "redirect_uri", "code_verifier"))
 
         self.assertEqual(retrieved_access_token, access_token)
         self.assertEqual(retrieved_id_token, id_token)
+        self.assertEqual(retrieved_refresh_token, refresh_token)
 
 
 class TestUserCreatorOrUpdater(TransactionTestCase):
@@ -188,7 +191,8 @@ class TestOIDCAuthenticationBackend(TestCase):
         request = Mock(HttpRequest)
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
 
-        self.backend._get_tokens.return_value = ("id_token", "access_token")  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._get_tokens.return_value = \
+            ("id_token", "access_token", "refresh_token")  # ty: ignore[unresolved-attribute]  # noqa: SLF001
         user_mock = Mock(AbstractUser)
         self.backend._create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]  # noqa: SLF001
 
@@ -280,7 +284,7 @@ class TestSessionTokenStorer(TestCase):
         request.session = SessionDict()
         request.session.save = Mock()  # ty: ignore[invalid-assignment]
 
-        self.store(request, "our-id-token")
+        self.store(request, "our-id-token", "our-refresh-token", Mock(ParsedIDToken))
 
         request.session.save.assert_called_once()  # ty: ignore[unresolved-attribute]
         self.assertEqual(request.session.get("id_token"), "our-id-token")
