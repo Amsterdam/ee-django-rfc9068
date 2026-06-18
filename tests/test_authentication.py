@@ -53,21 +53,30 @@ class TestTokenResponseProcessor(TestCase):
 
     def test_exception_is_raised_when_id_token_is_missing(self) -> None:
         response = Mock(Response)
-        response.json.return_value = {"access_token": "supersecurestring", "refresh_token": "refresh"}
+        response.json.return_value = {
+            "access_token": "supersecurestring",
+            "refresh_token": "refresh",
+        }
 
         with self.assertRaises(IdTokenMissingError):
             self.process(response)
 
     def test_exception_is_raised_when_access_token_is_missing(self) -> None:
         response = Mock(Response)
-        response.json.return_value = {"id_token": "supersecurestring", "refresh_token": "refresh"}
+        response.json.return_value = {
+            "id_token": "supersecurestring",
+            "refresh_token": "refresh",
+        }
 
         with self.assertRaises(AccessTokenMissingError):
             self.process(response)
 
     def test_exception_is_raised_when_refresh_token_is_missing(self) -> None:
         response = Mock(Response)
-        response.json.return_value = {"id_token": "supersecurestring", "access_token": "supersecurestring"}
+        response.json.return_value = {
+            "id_token": "supersecurestring",
+            "access_token": "supersecurestring",
+        }
 
         with self.assertRaises(RefreshTokenMissingError):
             self.process(response)
