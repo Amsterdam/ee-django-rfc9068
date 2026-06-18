@@ -10,7 +10,7 @@ from django.contrib.auth.models import AbstractBaseUser
 from django.core.exceptions import SuspiciousOperation
 from django.http.request import HttpRequest
 from django.urls import reverse
-from httpx import Client
+from httpx import Client, Response
 from jwt.api_jws import PyJWS
 from jwt.jwks_client import PyJWKClient
 from rfc9068 import (
@@ -76,44 +76,13 @@ class AccessTokenMissingError(TokenResponseError): ...
 class RefreshTokenMissingError(TokenResponseError): ...
 
 
-class TokenRetrieverInterface(metaclass=ABCMeta):
+class TokenResponseProcessorInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(
-        self,
-        auth_code: str,
-        redirect_uri: str,
-        code_verifier: str,
-    ) -> tuple[str, str, str]: ...
+    def __call__(self, response: Response) -> tuple[str, str, str]: ...
 
 
-class TokenRetriever(TokenRetrieverInterface):
-    client: Client
-
-    def __init__(self, client: Client) -> None:
-        self.client = client
-
-    def __call__(
-        self,
-        auth_code: str,
-        redirect_uri: str,
-        code_verifier: str,
-    ) -> tuple[str, str, str]:
-        try:
-            response = self.client.post(
-                settings.RFC9068_TOKEN_URL,
-                data={
-                    "client_id": settings.RFC9068_CLIENT_ID,
-                    "client_secret": settings.RFC9068_CLIENT_SECRET,
-                    "grant_type": "authorization_code",
-                    "code": auth_code,
-                    "redirect_uri": redirect_uri,
-                    "scope": settings.RFC9068_SCOPE or "openid profile email",
-                    "code_verifier": code_verifier,
-                },
-            )
-        finally:
-            self.client.close()
-
+class TokenResponseProcessor(TokenResponseProcessorInterface):
+    def __call__(self, response: Response) -> tuple[str, str, str]:
         # Raise exception if status not 2xx
         response.raise_for_status()  # TODO: Handle failures more gracefully
 
@@ -137,6 +106,53 @@ class TokenRetriever(TokenRetrieverInterface):
             raise RefreshTokenMissingError(msg)
 
         return id_token, access_token, refresh_token
+
+
+class TokenRetrieverInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(
+        self,
+        auth_code: str,
+        redirect_uri: str,
+        code_verifier: str,
+    ) -> tuple[str, str, str]: ...
+
+
+class TokenRetriever(TokenRetrieverInterface):
+    _client: Client
+    _process_response: TokenResponseProcessorInterface
+
+    def __init__(
+        self,
+        client: Client,
+        response_processor: TokenResponseProcessorInterface,
+    ) -> None:
+        self._client = client
+        self._process_response = response_processor
+
+    def __call__(
+        self,
+        auth_code: str,
+        redirect_uri: str,
+        code_verifier: str,
+    ) -> tuple[str, str, str]:
+        try:
+            response = self._client.post(
+                settings.RFC9068_TOKEN_URL,
+                data={
+                    "client_id": settings.RFC9068_CLIENT_ID,
+                    "client_secret": settings.RFC9068_CLIENT_SECRET,
+                    "grant_type": "authorization_code",
+                    "code": auth_code,
+                    "redirect_uri": redirect_uri,
+                    "scope": settings.RFC9068_SCOPE or "openid profile email",
+                    "code_verifier": code_verifier,
+                },
+            )
+        finally:
+            self._client.close()
+
+        return self._process_response(response)
 
 
 class UserCreatorOrUpdaterInterface(metaclass=ABCMeta):
@@ -305,7 +321,7 @@ class OIDCAuthenticationBackend(ModelBackend):
 
 def create_authentication_backend() -> OIDCAuthenticationBackend:
     return OIDCAuthenticationBackend(
-        TokenRetriever(Client(http2=True)),
+        TokenRetriever(Client(http2=True), TokenResponseProcessor()),
         UserCreatorOrUpdater(),
         IDTokenValidatorFactory.create(
             settings.RFC9068_ISSUER,
