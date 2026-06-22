@@ -18,7 +18,7 @@ dev = [
     "coverage>=7.14.2",
     "django-stubs>=6.0.5",
     "ruff>=0.15.18",
-    "selenium>=4.44.0",
+    "selenium>=4.45.0",
     "ty>=0.0.51",
 ]
 
