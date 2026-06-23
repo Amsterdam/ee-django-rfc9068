@@ -90,7 +90,7 @@ class RefreshTokensMiddleware:
         self._validate_refreshed_id_token = refreshed_id_token_validator
         self._store_tokens_in_session = session_token_storer
 
-    def __call__(self, request: HttpRequest) -> HttpResponse:
+    def __call__(self, request: HttpRequest) -> HttpResponse:  # noqa: PLR0911
         """Refresh the user's tokens"""
         response = self._get_response(request)
 
