@@ -1,6 +1,7 @@
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable
+from re import Pattern
 
 from django.conf import settings
 from django.contrib import auth
@@ -34,23 +35,39 @@ class ExcludedUrlsResolverInterface(metaclass=ABCMeta):
 
 class ExcludedUrlsResolver(ExcludedUrlsResolverInterface):
     def __call__(self) -> list[str]:
-        # TODO: What about patterns (regex) based urls?
-        paths = []
+        urls = []
 
         for url in settings.RFC9068_URLS_EXCLUDED_FROM_REFRESH:
             append = url
             if not url.startswith("/"):
                 append = reverse(url)
 
-            paths.append(append)
+            urls.append(append)
 
-        return paths
+        return urls
+
+
+class ExcludedRegexBasedUrlsResolverInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self) -> list[Pattern]: ...
+
+
+class ExcludedRegexBasedUrlsResolver(ExcludedRegexBasedUrlsResolverInterface):
+    def __call__(self) -> list[Pattern]:
+        urls = []
+
+        for url in settings.RFC9068_URLS_EXCLUDED_FROM_REFRESH:
+            if isinstance(url, Pattern):
+                urls.append(url)
+
+        return urls
 
 
 class RefreshTokensMiddleware:
     _get_response: Callable[[HttpRequest], HttpResponse]
     _validate_expiry: ExpirationValidatorInterface
     _get_excluded_urls: ExcludedUrlsResolverInterface
+    _get_excluded_regex_urls: ExcludedRegexBasedUrlsResolverInterface
     _refresh_tokens: TokenRefresherInterface
     _validate_refreshed_id_token: RefreshedIDTokenValidatorInterface
     _store_tokens_in_session: SessionTokenStorerInterface
@@ -60,6 +77,7 @@ class RefreshTokensMiddleware:
         get_response: Callable[[HttpRequest], HttpResponse],
         expiration_validator: ExpirationValidatorInterface,
         excluded_urls_resolver: ExcludedUrlsResolverInterface,
+        excluded_regex_urls_resolver: ExcludedRegexBasedUrlsResolverInterface,
         token_refresher: TokenRefresherInterface,
         refreshed_id_token_validator: RefreshedIDTokenValidatorInterface,
         session_token_storer: SessionTokenStorerInterface,
@@ -67,6 +85,7 @@ class RefreshTokensMiddleware:
         self._get_response = get_response
         self._validate_expiry = expiration_validator
         self._get_excluded_urls = excluded_urls_resolver
+        self._get_excluded_regex_urls = excluded_regex_urls_resolver
         self._refresh_tokens = token_refresher
         self._validate_refreshed_id_token = refreshed_id_token_validator
         self._store_tokens_in_session = session_token_storer
@@ -78,6 +97,12 @@ class RefreshTokensMiddleware:
         # Some urls (like public ones, and the ones of this package) do not need this
         if request.path in self._get_excluded_urls():
             return response
+
+        # We also support regex based paths/urls
+        excluded_regex_urls = self._get_excluded_regex_urls()
+        for regex_url in excluded_regex_urls:
+            if regex_url.match(request.path):
+                return response
 
         parsed_id_token = request.session.get("parsed_id_token")
         if not isinstance(parsed_id_token, ParsedIDToken):
@@ -122,8 +147,8 @@ class RefreshTokensMiddleware:
         return response
 
     def _get_failure_response(self, msg: str, request: HttpRequest) -> HttpResponse:
-        logger.error(msg)
         auth.logout(request)
+
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             # Almost all XHR request handling in client-side code struggles
             # with redirects since redirecting to a page where the user
@@ -145,6 +170,7 @@ def create_token_refresh_middleware(
         get_response,
         ExpirationValidator(),
         ExcludedUrlsResolver(),
+        ExcludedRegexBasedUrlsResolver(),
         TokenRefresher(ClientFactory(), TokenResponseProcessor()),
         RefreshedIDTokenValidatorFactory.create(),
         SessionTokenStorer(),
