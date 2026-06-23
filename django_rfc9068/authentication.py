@@ -34,6 +34,7 @@ from django_rfc9068.id_token import (
     IDTokenValidatorInterface,
     ParsedIDToken,
 )
+from django_rfc9068.utils import ClientFactoryInterface
 
 UserModel = get_user_model()
 logger = logging.getLogger(__name__)
@@ -151,6 +152,42 @@ class TokenRetriever(TokenRetrieverInterface):
             )
         finally:
             self._client.close()
+
+        return self._process_response(response)
+
+
+class TokenRefresherInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, refresh_token: str) -> tuple[str, str, str]: ...
+
+
+class TokenRefresher(TokenRefresherInterface):
+    _create_client: ClientFactoryInterface
+    _process_response: TokenResponseProcessorInterface
+
+    def __init__(
+        self,
+        client_factory: ClientFactoryInterface,
+        response_processor: TokenResponseProcessorInterface,
+    ) -> None:
+        self._create_client = client_factory
+        self._process_response = response_processor
+
+    def __call__(self, refresh_token: str) -> tuple[str, str, str]:
+        client = self._create_client()
+        try:
+            response = client.post(
+                settings.RFC9068_TOKEN_URL,
+                data={
+                    "client_id": settings.RFC9068_CLIENT_ID,
+                    "client_secret": settings.RFC9068_CLIENT_SECRET,
+                    "grant_type": "refresh_token",
+                    "refresh_token": refresh_token,
+                    "scope": settings.RFC9068_SCOPE or "openid profile email",
+                },
+            )
+        finally:
+            client.close()
 
         return self._process_response(response)
 
