@@ -17,7 +17,7 @@ class TestAdminLogin(StaticLiveServerTestCase):
             command_executor="http://localhost:4444/wd/hub",
             options=ChromeOptions(),
         )
-        cls.selenium.implicitly_wait(10)
+        cls.selenium.implicitly_wait(3)
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -30,7 +30,7 @@ class TestAdminLogin(StaticLiveServerTestCase):
             "admin@example.com",
         )
 
-        self.selenium.get("http://localhost:8080/admin/login")
+        self.selenium.get("http://localhost:8080/admin/login/")
         self.selenium.find_element(By.ID, "login-button").click()
 
         # Redirects to keycloak
