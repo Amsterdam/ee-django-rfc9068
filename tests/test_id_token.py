@@ -1,5 +1,6 @@
 import base64
 import json
+from time import time
 from unittest import TestCase
 from unittest.mock import Mock
 
@@ -10,17 +11,23 @@ from rfc9068 import (
     SignatureValidatorInterface,
 )
 from rfc9068.parser import PadderInterface, SignatureParserInterface
+from rfc9068.payload import InvalidAudienceError
 
 from django_rfc9068.id_token import (
+    AuthTimeValidator,
     HeaderParser,
     HeaderParserInterface,
     IDTokenParser,
     IDTokenParserInterface,
     IDTokenValidator,
     IDTokenValidatorFactory,
+    InvalidAuthTimeError,
     InvalidHeaderError,
+    InvalidIssuedAtError,
     InvalidNonceError,
     InvalidPayloadError,
+    InvalidSubjectError,
+    IssuedAtValidator,
     JWTHeader,
     NonceValidator,
     NonceValidatorInterface,
@@ -28,6 +35,9 @@ from django_rfc9068.id_token import (
     Payload,
     PayloadParser,
     PayloadParserInterface,
+    RefreshedAudienceValidator,
+    RefreshedNonceValidator,
+    SubjectValidator,
 )
 
 
@@ -721,3 +731,102 @@ class TestIDTokenValidatorFactory(TestCase):
     def test_factory_produces_validator(self) -> None:
         validator = IDTokenValidatorFactory.create("https://example.com", "audience", "https://example.com/keys")
         self.assertIsInstance(validator, IDTokenValidator)
+
+
+class TestSubjectValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = SubjectValidator()
+        self.payload = Mock(Payload)
+        self.payload.sub = "123"
+
+    def test_subject_validation_fails(self) -> None:
+        with self.assertRaises(InvalidSubjectError):
+            self.validate(self.payload, "abc")
+
+    def test_subject_validation_passes(self) -> None:
+        self.validate(self.payload, "123")
+
+
+class TestIssuedAtValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = IssuedAtValidator()
+        self.payload = Mock(Payload)
+
+    def test_issued_at_validation_fails(self) -> None:
+        self.payload.iat = time() - 10
+        with self.assertRaises(InvalidIssuedAtError):
+            self.validate(self.payload)
+
+    def test_issued_at_validation_passes(self) -> None:
+        self.payload.iat = time()
+        self.validate(self.payload)
+
+
+class TestRefreshedAudienceValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = RefreshedAudienceValidator()
+        self.payload = Mock(Payload)
+        self.payload.aud = "123"
+
+    def test_audience_validation_fails_str_str(self) -> None:
+        with self.assertRaises(InvalidAudienceError):
+            self.validate(self.payload, "abc")
+
+    def test_audience_validation_fails_str_list(self) -> None:
+        with self.assertRaises(InvalidAudienceError):
+            self.validate(self.payload, ["123"])
+
+    def test_audience_validation_fails_list_str(self) -> None:
+        self.payload.aud = ["123"]
+        with self.assertRaises(InvalidAudienceError):
+            self.validate(self.payload, "123")
+
+    def test_audience_validation_fails_list_list(self) -> None:
+        self.payload.aud = ["123"]
+        with self.assertRaises(InvalidAudienceError):
+            self.validate(self.payload, ["456"])
+
+    def test_audience_validation_passes_str_str(self) -> None:
+        self.validate(self.payload, "123")
+
+    def test_audience_validation_passes_list_list(self) -> None:
+        self.payload.aud = ["123"]
+        self.validate(self.payload, ["123"])
+
+
+class TestAuthTimeValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = AuthTimeValidator()
+        self.payload = Mock(Payload)
+        self.payload.auth_time = None
+
+    def test_auth_time_validation_fails(self) -> None:
+        self.payload.auth_time = 123
+        with self.assertRaises(InvalidAuthTimeError):
+            self.validate(self.payload, 456)
+
+    def test_auth_time_validation_passes_when_auth_time_none(self) -> None:
+        self.validate(self.payload, 123)
+
+    def test_auth_time_validation_passes_when_auth_time_as_expected(self) -> None:
+        self.payload.auth_time = 123
+        self.validate(self.payload, 123)
+
+
+class TestRefreshedNonceValidator(TestCase):
+    def setUp(self) -> None:
+        self.validate = RefreshedNonceValidator()
+        self.payload = Mock(Payload)
+        self.payload.nonce = None
+
+    def test_nonce_validation_fails(self) -> None:
+        self.payload.nonce = "abc"
+        with self.assertRaises(InvalidNonceError):
+            self.validate(self.payload, "def")
+
+    def test_nonce_validation_passes_when_nonce_none(self) -> None:
+        self.validate(self.payload, "abc")
+
+    def test_nonce_validation_passes_when_nonce_as_expected(self) -> None:
+        self.payload.nonce = "abc"
+        self.validate(self.payload, "abc")

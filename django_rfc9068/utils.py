@@ -9,6 +9,7 @@ from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.crypto import get_random_string
 from django.utils.encoding import force_bytes
+from httpx import Client
 
 
 class StateGeneratorInterface(metaclass=ABCMeta):
@@ -144,3 +145,13 @@ class AuthUrlBuilder(AuthUrlBuilderInterface):
         query = urlencode(query_parameters)
 
         return f"{settings.RFC9068_AUTH_URL}?{query}"
+
+
+class ClientFactoryInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self) -> Client: ...
+
+
+class ClientFactory(ClientFactoryInterface):
+    def __call__(self) -> Client:
+        return Client(http2=True)

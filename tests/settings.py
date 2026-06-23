@@ -1,4 +1,3 @@
-# TODO: Add types
 ALLOWED_HOSTS = ["*"]
 ALLOWED_LOGIN_REDIRECT_HOSTS = ["localhost"]
 REQUIRE_HTTPS_LOGIN_REDIRECT_URL = False
@@ -34,6 +33,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_rfc9068.middleware.create_token_refresh_middleware",
     "django.contrib.messages.middleware.MessageMiddleware",
 ]
 TEMPLATES = [
@@ -56,7 +56,9 @@ STATIC_ROOT = "static"
 
 RFC9068_SCOPE = "openid profile email"
 RFC9068_CLIENT_ID = "django-rfc9068"
+# RFC9068_CLIENT_ID = "django-rfc9068-with-fast-expiry"
 RFC9068_CLIENT_SECRET = "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm"
+# RFC9068_CLIENT_SECRET = "W7XuuuwZCAa3PJkESqOSl56S7YL3hc6c"
 RFC9068_AUTH_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
 RFC9068_TOKEN_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
 RFC9068_JWKS_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
@@ -64,3 +66,12 @@ RFC9068_ISSUER = "http://localhost:8002/realms/django-rfc9068"
 RFC9068_AUDIENCE = "django-rfc9068"
 RFC9068_END_SESSION_ENDPOINT = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
 RFC9068_POST_LOGOUT_REDIRECT_URI = "/admin/login/"
+RFC9068_URLS_EXCLUDED_FROM_REFRESH = [
+    "oidc_authentication_request",
+    "oidc_authentication_callback",
+    "oidc_authentication_logout",
+    "admin:index",
+    "admin:login",
+    "admin:logout",
+    "/",
+]
