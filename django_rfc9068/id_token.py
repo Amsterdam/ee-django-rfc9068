@@ -63,7 +63,7 @@ class JWTHeader(BaseJWTHeader):
 
 
 class Payload(BasePayload):
-    model_config = {"extra": "allow"}  # noqa: RUF012
+    model_config = {"extra": "allow"}
 
     email: EmailStr
     auth_time: StrictInt | None = None
