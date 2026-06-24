@@ -1,3 +1,4 @@
+import logging
 from abc import ABCMeta, abstractmethod
 from typing import Any
 
@@ -12,8 +13,10 @@ from rfc9068 import RFC9068AccessTokenValidatorInterface
 from rfc9068.core import InvalidTokenError
 from typing_extensions import override
 
-from django_rfc9068.utils import UserFinderOrCreatorInterface
+from django_rfc9068.authentication import RFC9068AccessTokenValidatorFactory
+from django_rfc9068.utils import UserFinderOrCreator, UserFinderOrCreatorInterface
 
+logger = logging.getLogger(__name__)
 
 class HeaderError(Exception): ...
 
@@ -67,6 +70,7 @@ class RFC9068OIDCAuthentication(BaseAuthentication):
     @override
     def authenticate(self, request: Request) -> tuple[Any, Any] | None:
         """Authenticate the request and return a two-tuple of (user, token)."""
+
         try:
             access_token = self._retrieve_access_token(request)
         except HeaderError:
@@ -104,3 +108,13 @@ class RFC9068OIDCAuthentication(BaseAuthentication):
                 header_string += f', error_description="{self._error_description}"'
 
         return header_string
+
+
+class RFC9068OIDCAuthenticationFactory:
+    @staticmethod
+    def create() -> RFC9068OIDCAuthentication:
+        return RFC9068OIDCAuthentication(
+            AccessTokenRetriever(),
+            RFC9068AccessTokenValidatorFactory.create(),
+            UserFinderOrCreator(),
+        )

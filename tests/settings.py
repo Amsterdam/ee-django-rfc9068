@@ -77,4 +77,5 @@ RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
     "admin:login",
     "admin:logout",
     "/",
+    "/api/",
 ]
