@@ -1,3 +1,5 @@
+from re import Pattern
+
 ALLOWED_HOSTS = ["*"]
 ALLOWED_LOGIN_REDIRECT_HOSTS = ["localhost"]
 REQUIRE_HTTPS_LOGIN_REDIRECT_URL = False
@@ -24,6 +26,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django_rfc9068",
     "tests",
+    "rest_framework",
 ]
 AUTHENTICATION_BACKENDS = [
     "django_rfc9068.authentication.create_authentication_backend",
@@ -54,19 +57,19 @@ TEMPLATES = [
 STATIC_URL = "/static/"
 STATIC_ROOT = "static"
 
-RFC9068_SCOPE = "openid profile email"
-RFC9068_CLIENT_ID = "django-rfc9068"
-# RFC9068_CLIENT_ID = "django-rfc9068-with-fast-expiry"
-RFC9068_CLIENT_SECRET = "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm"
-# RFC9068_CLIENT_SECRET = "W7XuuuwZCAa3PJkESqOSl56S7YL3hc6c"
-RFC9068_AUTH_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
-RFC9068_TOKEN_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
-RFC9068_JWKS_URL = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
-RFC9068_ISSUER = "http://localhost:8002/realms/django-rfc9068"
-RFC9068_AUDIENCE = "django-rfc9068"
-RFC9068_END_SESSION_ENDPOINT = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
-RFC9068_POST_LOGOUT_REDIRECT_URI = "/admin/login/"
-RFC9068_URLS_EXCLUDED_FROM_REFRESH = [
+RFC9068_SCOPE: str = "openid profile email"
+RFC9068_CLIENT_ID: str = "django-rfc9068"
+# RFC9068_CLIENT_ID: str = "django-rfc9068-with-fast-expiry"
+RFC9068_CLIENT_SECRET: str = "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm"
+# RFC9068_CLIENT_SECRET: str = "W7XuuuwZCAa3PJkESqOSl56S7YL3hc6c"
+RFC9068_AUTH_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
+RFC9068_TOKEN_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
+RFC9068_JWKS_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+RFC9068_ISSUER: str = "http://localhost:8002/realms/django-rfc9068"
+RFC9068_AUDIENCE: str = "django-rfc9068"
+RFC9068_END_SESSION_ENDPOINT: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
+RFC9068_POST_LOGOUT_REDIRECT_URI: str = "/admin/login/"
+RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
     "oidc_authentication_request",
     "oidc_authentication_callback",
     "oidc_authentication_logout",
