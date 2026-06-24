@@ -653,15 +653,15 @@ wheels = [
 
 [[package]]
 name = "rfc9068"
-version = "1.2.0"
+version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/18/af/a785e8d17faff5dd10c5e948c7dacf535db0041fcd1a4ddfa39ad4495869/rfc9068-1.2.0.tar.gz", hash = "sha256:a4a548b482a81f9b2f35d94278dcd89f7570670b637a048343d449cd64296b5a", size = 5577, upload-time = "2026-06-08T13:21:14.391Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/21/78/fd96f274ed1de38b4847df1faf58d5ff1fe316d0c994daec753600d4e4cc/rfc9068-1.3.1.tar.gz", hash = "sha256:46ea37567bc5a33d67a0752d6a2a8bef069a2dd0cfa4ceb1f5d6e4395a6bc612", size = 5628, upload-time = "2026-06-24T15:01:39.461Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0a/f5/b384b533dd02bed9d3b8faa479acc9a177b1224e48bb48d3b1db1b5349e6/rfc9068-1.2.0-py3-none-any.whl", hash = "sha256:b01c35cb9a336c0d4d5385515f7be8c1c32754dfb81254e056f480c5e74ddcdd", size = 7777, upload-time = "2026-06-08T13:21:13.444Z" },
+    { url = "https://files.pythonhosted.org/packages/cc/ce/e188f5cf12e27c34078dcc23ab49e696731cfeb9d9f2cd165ad41251481a/rfc9068-1.3.1-py3-none-any.whl", hash = "sha256:3009ca8f4ae40cc87b5de3aad587153de5c32308d10dc533db39033e8ab78d08", size = 7839, upload-time = "2026-06-24T15:01:38.641Z" },
 ]
 
 [[package]]
