@@ -1,7 +1,12 @@
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+import httpx
+from django.contrib.auth import get_user_model
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.test import TransactionTestCase
+from django.urls import reverse
+from rest_framework import status
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.request import Request
 from rfc9068 import ParsedAccessToken, RFC9068AccessTokenValidatorInterface
@@ -17,6 +22,9 @@ from django_rfc9068.restframework.authentication import (
     RFC9068OIDCAuthentication,
 )
 from django_rfc9068.utils import UserFinderOrCreatorInterface
+from tests import settings
+
+UserModel = get_user_model()
 
 
 class TestRFC9068OIDCAuthentication(TestCase):
@@ -123,3 +131,120 @@ class TestAccessTokenRetriever(TestCase):
             access_token = self.retrieve_access_token(Mock(Request))
 
         self.assertEqual(access_token, expected_access_token)
+
+
+class TestAuthenticationWithRealEndpoint(TransactionTestCase):
+    def setUp(self) -> None:
+        self.path = reverse("api")
+
+    def get_token(self, client_id: str, client_secret: str) -> str:
+        with httpx.Client() as client:
+            response = client.post(
+                settings.RFC9068_TOKEN_URL,
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": client_id,
+                    "client_secret": client_secret,
+                },
+            )
+
+        body = response.json()
+        return body.get("access_token")
+
+    def test_denies_access_when_no_token_provided(self) -> None:
+        response = self.client.get(self.path)
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        header = response.headers.get("WWW-Authenticate")
+        self.assertIsNotNone(header)
+        self.assertEqual(
+            header,
+            'WWW-Authenticate: Bearer realm="api", '
+            'error="invalid_request", '
+            'error_description="The WWW-Authenticate header is likely missing or '
+            'malformed!"',
+        )
+        self.assertEqual(
+            response.json(),
+            {"detail": "Authentication credentials were not provided."},
+        )
+
+    def test_denies_access_when_token_malformed(self) -> None:
+        response = self.client.get(
+            self.path,
+            headers={"Authorization": "Bearer Hello!"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        header = response.headers.get("WWW-Authenticate")
+        self.assertIsNotNone(header)
+        self.assertEqual(
+            header,
+            'WWW-Authenticate: Bearer realm="api", '
+            'error="invalid_token", '
+            'error_description="Invalid token format!"',
+        )
+        self.assertEqual(response.json(), {"detail": "Invalid token format!"})
+
+    def test_denies_access_with_invalid_token(self) -> None:
+        client_id = "django-rfc9068-client-auth-wrong-audience"
+        client_secret = "36tXsTNtesO3yVdyVDti6up3wBLezy0B"  # noqa: S105
+        access_token = self.get_token(client_id, client_secret)
+
+        response = self.client.get(
+            self.path,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        header = response.headers.get("WWW-Authenticate")
+        self.assertIsNotNone(header)
+        self.assertEqual(
+            header,
+            'WWW-Authenticate: Bearer realm="api", '
+            'error="invalid_token", '
+            'error_description="Expected audience \'django-rfc9068\', '
+            'got \'account\'!"',
+        )
+        self.assertEqual(
+            response.json(),
+            {"detail": "Expected audience 'django-rfc9068', got 'account'!"},
+        )
+
+    def test_allows_access_to_new_user(self) -> None:
+        client_id = "django-rfc9068-client-auth"
+        client_secret = "8Ny9hNpdGjtIwhISa9tnAqv8hjUCTCEZ"  # noqa: S105
+        access_token = self.get_token(client_id, client_secret)
+
+        response = self.client.get(
+            self.path,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.text, '"Hello!"')
+
+        users = UserModel.objects.all()
+        self.assertEqual(len(users), 1)
+
+    def test_allows_access_to_existing_user(self) -> None:
+        user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+            username="3685169f-624a-4a7d-a603-60ba1b1ed660",
+        )
+
+        client_id = "django-rfc9068-client-auth"
+        client_secret = "8Ny9hNpdGjtIwhISa9tnAqv8hjUCTCEZ"  # noqa: S105
+        access_token = self.get_token(client_id, client_secret)
+
+        response = self.client.get(
+            self.path,
+            headers={"Authorization": f"Bearer {access_token}"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.text, '"Hello!"')
+
+        users = UserModel.objects.all()
+        self.assertEqual(len(users), 1)
+        self.assertEqual(users[0].id, user.id)  # ty: ignore[unresolved-attribute]
