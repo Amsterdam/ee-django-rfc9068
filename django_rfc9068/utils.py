@@ -5,11 +5,15 @@ from typing import Literal
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.http import HttpRequest
 from django.urls import reverse
 from django.utils.crypto import get_random_string
 from django.utils.encoding import force_bytes
 from httpx import Client
+
+UserModel = get_user_model()
 
 
 class StateGeneratorInterface(metaclass=ABCMeta):
@@ -155,3 +159,18 @@ class ClientFactoryInterface(metaclass=ABCMeta):
 class ClientFactory(ClientFactoryInterface):
     def __call__(self) -> Client:
         return Client(http2=True)
+
+
+class UserFinderOrCreatorInterface(metaclass=ABCMeta):
+    @abstractmethod
+    def __call__(self, username: str) -> AbstractBaseUser: ...
+
+
+class UserFinderOrCreator(UserFinderOrCreatorInterface):
+    def __call__(self, username: str) -> AbstractBaseUser:
+        try:
+            user = UserModel.objects.get(username=username)
+        except UserModel.DoesNotExist:
+            user = UserModel.objects.create_user(username=username)  # ty: ignore[unresolved-attribute]
+
+        return user

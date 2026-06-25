@@ -1,12 +1,18 @@
 from unittest import TestCase
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
+from django.test import TransactionTestCase
+
 from django_rfc9068.utils import (
     CodeChallengeGenerator,
     CodeVerifierGenerator,
     NonceGenerator,
     StateGenerator,
+    UserFinderOrCreator,
 )
+
+UserModel = get_user_model()
 
 
 class TestStateGenerator(TestCase):
@@ -57,3 +63,20 @@ class TestCodeChallengeGenerator(TestCase):
     def test_generates_code_challenge(self) -> None:
         code_challenge = self.generate_code_challenge("123456ABCDEF")
         self.assertEqual(code_challenge, "Gz7xV8Auee6n7n2QeKJWjWtpYiBxQwfvh15bToomr5o")
+
+
+class TestUserFinderOrCreator(TransactionTestCase):
+    def setUp(self) -> None:
+        self.find_or_create_user = UserFinderOrCreator()
+
+    def test_can_find_user(self) -> None:
+        user = UserModel.objects.create_user(username="test")  # ty: ignore[unresolved-attribute]
+
+        result = self.find_or_create_user("test")
+
+        self.assertEqual(result, user)
+
+    def test_can_create_user(self) -> None:
+        user = self.find_or_create_user("test")
+
+        self.assertEqual(user.get_username(), "test")
