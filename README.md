@@ -80,7 +80,7 @@ RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
 ```
 Most of the required settings can be deduced from the [OIDC Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html)
 url or should be provided by the [OpenID Provider](https://openid.net/specs/openid-connect-core-1_0.html#Terminology) admin.
-We do plan to support for OpenID Discovery at some point.
+We do plan to add support for OpenID Discovery at some point.
 
 #### Configure routes
 In order for the redirects and the templates below to work, we need to register the routes:
