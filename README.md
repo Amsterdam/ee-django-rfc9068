@@ -10,7 +10,7 @@ It also features an implementation of
 to facilitate logging out. And support for authentication in applications that use the
 [Django REST Framework](https://www.django-rest-framework.org).
 
-At the moment it does not support any form of authorization, however this can be achieved within the Django framework's
+At the moment it does not support any form of authorization, however this can be achieved using the Django framework's
 [permission system](https://docs.djangoproject.com/en/6.0/topics/auth/default/#topic-authorization).
 
 ## How to use
