@@ -303,9 +303,9 @@ class TestSessionTokenStorer(TestCase):
     def test_stores_token_in_session(self) -> None:
         request = Mock(HttpRequest)
         request.session = SessionDict()
-        request.session.save = Mock()  # ty: ignore[invalid-assignment]
+        request.session.save = Mock()
 
         self.store(request, "our-id-token", "our-refresh-token", Mock(ParsedIDToken))
 
-        request.session.save.assert_called_once()  # ty: ignore[unresolved-attribute]
+        request.session.save.assert_called_once()
         self.assertEqual(request.session.get("id_token"), "our-id-token")
