@@ -158,7 +158,7 @@ credentials. Once the user has successfully provided their credentials and the O
 the OP will redirect the user back to the application using an allowed redirect uri, that has to be configured on the
 OP. Typically, this will be a url leading to the route `oidc_authentication_callback`.
 
-With this redirect the OP provides an authorization code to the application, this then passed on to the authentication
+With this redirect the OP provides an authorization code to the application, which is then passed on to the authentication
 backend, which validates the `state`, `nonce` and PKCE values to make sure the request can be trusted and if okay,
 fires off a request to the OP to exchange the authorization code for a set of tokens
 (ID token, access token, and refresh token).
