@@ -636,7 +636,7 @@ class TestNonceValidator(TestCase):
         with self.assertRaises(InvalidNonceError):
             self.validate(
                 Payload(
-                    iss="https://example.com",  # ty: ignore[invalid-argument-type]
+                    iss="https://example.com",
                     aud="our_audience",
                     sub="1234",
                     exp=1778662720,
@@ -649,7 +649,7 @@ class TestNonceValidator(TestCase):
     def test_nonce_validation_passes(self) -> None:
         self.validate(
             Payload(
-                iss="https://example.com",  # ty: ignore[invalid-argument-type]
+                iss="https://example.com",
                 aud="our_audience",
                 sub="1234",
                 exp=1778662720,
