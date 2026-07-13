@@ -16,7 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "coverage>=7.14.3",
+    "coverage>=7.15.1",
     "django-stubs>=6.0.6",
     "djangorestframework-stubs>=3.17.0",
     "ruff>=0.15.20",
