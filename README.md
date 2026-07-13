@@ -210,7 +210,7 @@ a failure response is returned, this includes the error codes as specified
 [here](https://www.rfc-editor.org/rfc/rfc9068.html#section-4). Unfortunately we cannot match the correct status codes,
 as DRF does not allow us much control over the status codes that are used when authentication fails.
 
-A basic example of how to use the DRF authentication class can be used, can be found [here](/tests/urls.py).
+A basic example of how the DRF authentication class can be used, can be found [here](/tests/urls.py).
 
 ## Development
 ### Containers
