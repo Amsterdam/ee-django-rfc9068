@@ -122,7 +122,7 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
         self.user_id = "hellowitsme"
         self.user_email = "me@example.com"
         access_token_payload = AccessTokenPayload(
-            iss="http://keycloak:8002/realms/django-rfc9068",  # ty: ignore[invalid-argument-type]
+            iss="http://keycloak:8002/realms/django-rfc9068",
             aud="",
             sub=self.user_id,
             exp=1234,
@@ -138,7 +138,7 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
             b"signature",
         )
         id_token_payload = IDTokenPayload(
-            iss="http://keycloak:8002/realms/django-rfc9068",  # ty: ignore[invalid-argument-type]
+            iss="http://keycloak:8002/realms/django-rfc9068",
             aud="",
             sub=self.user_id,
             exp=1234,
