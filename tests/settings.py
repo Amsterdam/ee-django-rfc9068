@@ -24,7 +24,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.sessions",
     "django.contrib.staticfiles",
-    "django_rfc9068",
+    "django_rfc9068.DjangoRFC9068Config",
     "tests",
     "rest_framework",
 ]
@@ -62,12 +62,16 @@ RFC9068_CLIENT_ID: str = "django-rfc9068"
 # RFC9068_CLIENT_ID: str = "django-rfc9068-with-fast-expiry"
 RFC9068_CLIENT_SECRET: str = "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm"
 # RFC9068_CLIENT_SECRET: str = "W7XuuuwZCAa3PJkESqOSl56S7YL3hc6c"
-RFC9068_AUTH_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
-RFC9068_TOKEN_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
-RFC9068_JWKS_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+
+# Either specify the discovery url or specify the urls below
+RFC9068_DISCOVERY_URL: str = "http://localhost:8002/realms/django-rfc9068/.well-known/openid-configuration"
+# RFC9068_AUTH_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
+# RFC9068_TOKEN_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
+# RFC9068_JWKS_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+# RFC9068_END_SESSION_ENDPOINT: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
+
 RFC9068_ISSUER: str = "http://localhost:8002/realms/django-rfc9068"
 RFC9068_AUDIENCE: str = "django-rfc9068"
-RFC9068_END_SESSION_ENDPOINT: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
 RFC9068_POST_LOGOUT_REDIRECT_URI: str = "/admin/login/"
 RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
     "oidc_authentication_request",

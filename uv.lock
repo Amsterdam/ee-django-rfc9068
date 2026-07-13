@@ -402,6 +402,7 @@ dependencies = [
     { name = "django", version = "6.0.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "djangorestframework" },
     { name = "httpx", extra = ["http2"] },
+    { name = "oidc-discovery" },
     { name = "pydantic", extra = ["email"] },
     { name = "pyjwt", extra = ["crypto"] },
     { name = "rfc9068" },
@@ -423,6 +424,7 @@ requires-dist = [
     { name = "django", specifier = ">=5.2.15" },
     { name = "djangorestframework", specifier = ">=3.17.1" },
     { name = "httpx", extras = ["http2"], specifier = ">=0.28.1" },
+    { name = "oidc-discovery", specifier = ">=0.1.2" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.13.4" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.13.0" },
     { name = "rfc9068", specifier = ">=1.3.2" },
@@ -532,6 +534,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cd/63/9496c57188a2ee585e0f1db071d75089a11e98aa86eb99d9d7618fc1edce/idna-3.18.tar.gz", hash = "sha256:ffb385a7e039654cef1ab9ef32c6fafe283c0c0467bba1d9029738ce4a14a848", size = 196711, upload-time = "2026-06-02T14:34:07.794Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/5e/d4e9f1a599fb8e573b7b87160658329fbf28d19eac2718f51fc3def3aa5a/idna-3.18-py3-none-any.whl", hash = "sha256:7f952cbe720b688055e3f87de14f5c3e5fdaa8bc3928985c4077ca689de849a2", size = 65455, upload-time = "2026-06-02T14:34:06.319Z" },
+]
+
+[[package]]
+name = "oidc-discovery"
+version = "0.1.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx", extra = ["http2"] },
+    { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b6/6b/f84f882212f4ef47ca2812283248e6e3ab5d6465970486640a15add964e1/oidc_discovery-0.1.2.tar.gz", hash = "sha256:b842cecef6f2937fa541882cab1cffd9554b06acf1e1d4bb9f60d4803beaebe5", size = 4582, upload-time = "2026-07-02T12:10:29.397Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/10/96/9aadbce5f9da4bec4b43901732e754279ba4540e72e3593f5d0162c5ea7a/oidc_discovery-0.1.2-py3-none-any.whl", hash = "sha256:e94272a3bd4d7126defefe497209f43c24962b28d0d90c0c31a85a814a6d94bf", size = 5649, upload-time = "2026-07-02T12:10:28.618Z" },
 ]
 
 [[package]]
