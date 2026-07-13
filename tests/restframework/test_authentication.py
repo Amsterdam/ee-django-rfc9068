@@ -22,7 +22,6 @@ from django_rfc9068.restframework.authentication import (
     RFC9068OIDCAuthentication,
 )
 from django_rfc9068.utils import UserFinderOrCreatorInterface
-from tests import settings
 
 UserModel = get_user_model()
 
@@ -140,7 +139,7 @@ class TestAuthenticationWithRealEndpoint(TransactionTestCase):
     def get_token(self, client_id: str, client_secret: str) -> str:
         with httpx.Client() as client:
             response = client.post(
-                settings.RFC9068_TOKEN_URL,
+                "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token",
                 data={
                     "grant_type": "client_credentials",
                     "client_id": client_id,
