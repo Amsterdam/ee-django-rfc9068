@@ -34,7 +34,7 @@ setting:
 
 INSTALLED_APPS = [
     # ...
-    "django_rfc9068",
+    "django_rfc9068.DjangoRFC9068Config",
     # ...
 ]
 ```
@@ -60,12 +60,14 @@ from re import Pattern
 RFC9068_SCOPE: str = "openid profile email"
 RFC9068_CLIENT_ID: str = "django-rfc9068"
 RFC9068_CLIENT_SECRET: str = "veryverysecretreadmevalue"
-RFC9068_AUTH_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
-RFC9068_TOKEN_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
-RFC9068_JWKS_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+# Either specify the discovery url or specify the urls below
+RFC9068_DISCOVERY_URL: str = "http://localhost:8002/realms/django-rfc9068/.well-known/openid-configuration"
+# RFC9068_AUTH_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/auth"
+# RFC9068_TOKEN_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/token"
+# RFC9068_JWKS_URL: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/certs"
+# RFC9068_END_SESSION_ENDPOINT: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
 RFC9068_ISSUER: str = "http://localhost:8002/realms/django-rfc9068"
 RFC9068_AUDIENCE: str = "django-rfc9068"
-RFC9068_END_SESSION_ENDPOINT: str = "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout"
 RFC9068_POST_LOGOUT_REDIRECT_URI: str = "/admin/login/"
 RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
     "oidc_authentication_request",
@@ -80,7 +82,6 @@ RFC9068_URLS_EXCLUDED_FROM_REFRESH: list[str | Pattern] = [
 ```
 Most of the required settings can be deduced from the [OIDC Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html)
 url or should be provided by the [OpenID Provider](https://openid.net/specs/openid-connect-core-1_0.html#Terminology) admin.
-We do plan to add support for OpenID Discovery at some point.
 
 #### Configure routes
 In order for the redirects and the templates below to work, we need to register the routes:
