@@ -84,7 +84,7 @@ class ParsedIDToken:
 
 class HeaderParserInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(self, header: str) -> JWTHeader: ...
+    def __call__(self, parseable: str) -> JWTHeader: ...
 
 
 class HeaderParser(
@@ -100,7 +100,7 @@ class HeaderParser(
 
 class PayloadParserInterface(metaclass=ABCMeta):
     @abstractmethod
-    def __call__(self, payload: str) -> Payload: ...
+    def __call__(self, parseable: str) -> Payload: ...
 
 
 class PayloadParser(
