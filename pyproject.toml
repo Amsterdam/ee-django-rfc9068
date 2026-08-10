@@ -22,7 +22,7 @@ dev = [
     "djangorestframework-stubs>=3.17.1",
     "ruff>=0.16.1",
     "selenium>=4.46.0",
-    "ty>=0.0.64",
+    "ty>=0.0.69",
 ]
 
 [tool.ruff]
