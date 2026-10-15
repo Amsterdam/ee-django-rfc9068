@@ -13,6 +13,7 @@ wheels/
 .git
 .gitignore
 .idea
+.python-version
 *.swp
 *.sqlite
 static/
