@@ -246,4 +246,4 @@ class TestAuthenticationWithRealEndpoint(TransactionTestCase):
 
         users = UserModel.objects.all()
         self.assertEqual(len(users), 1)
-        self.assertEqual(users[0].id, user.id)  # ty: ignore[unresolved-attribute]
+        self.assertEqual(users[0].id, user.id)
