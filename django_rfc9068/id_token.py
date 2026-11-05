@@ -3,7 +3,7 @@ import time
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from enum import StrEnum
 
 from django.conf import settings
 from jwt import PyJWKClient, PyJWS
@@ -56,9 +56,11 @@ class InvalidIssuedAtError(InvalidPayloadError): ...
 class InvalidAuthTimeError(InvalidPayloadError): ...
 
 
+class ValidHeaderTypes(StrEnum):
+    JWT = "JWT"
+
 class JWTHeader(BaseJWTHeader):
-    typ: Literal["JWT"]
-    alg: Literal["RS256"]
+    typ: ValidHeaderTypes
     kid: StrictStr
 
 
