@@ -9,7 +9,7 @@ from django_rfc9068.restframework.authentication import RFC9068OIDCAuthenticatio
 
 
 class ApiForTestingView(APIView):
-    authentication_classes = [RFC9068OIDCAuthenticationFactory.create]
+    authentication_classes = [RFC9068OIDCAuthenticationFactory.create]  # type: ignore[ty:invalid-assignment]
     permission_classes = [IsAuthenticated]
 
     def get(self, _: Request) -> Response:
