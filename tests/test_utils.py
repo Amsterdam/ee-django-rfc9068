@@ -70,7 +70,7 @@ class TestUserFinderOrCreator(TransactionTestCase):
         self.find_or_create_user = UserFinderOrCreator()
 
     def test_can_find_user(self) -> None:
-        user = UserModel.objects.create_user(username="test")  # ty: ignore[unresolved-attribute]
+        user = UserModel.objects.create_user(username="test")  # ty: ignore[missing-attribute]
 
         result = self.find_or_create_user("test")
 

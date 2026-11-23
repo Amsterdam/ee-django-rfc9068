@@ -228,7 +228,7 @@ class TestAuthenticationWithRealEndpoint(TransactionTestCase):
         self.assertEqual(len(users), 1)
 
     def test_allows_access_to_existing_user(self) -> None:
-        user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+        user = UserModel.objects.create_user(  # ty: ignore[missing-attribute]
             username="3685169f-624a-4a7d-a603-60ba1b1ed660",
         )
 

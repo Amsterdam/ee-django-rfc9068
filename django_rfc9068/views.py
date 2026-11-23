@@ -60,14 +60,14 @@ class OIDCAuthenticationRequestView(View):
         logger.debug(f"SAVED NEXT URL TO SESSION: {request.session.session_key},"
                      f" {request.session['oidc_login_next']}")
 
-        state = self._generate_state()  # ty: ignore[call-non-callable]
-        nonce = self._generate_nonce()  # ty: ignore[call-non-callable]
-        code_verifier = self._generate_code_verifier()  # ty: ignore[call-non-callable]
-        code_challenge = self._generate_code_challenge(code_verifier)  # ty: ignore[call-non-callable]
+        state = self._generate_state()  # ty: ignore[not-callable]
+        nonce = self._generate_nonce()  # ty: ignore[not-callable]
+        code_verifier = self._generate_code_verifier()  # ty: ignore[not-callable]
+        code_challenge = self._generate_code_challenge(code_verifier)  # ty: ignore[not-callable]
 
-        redirect_url = self._build_auth_url(request, state, nonce, code_challenge)  # ty: ignore[call-non-callable]
+        redirect_url = self._build_auth_url(request, state, nonce, code_challenge)  # ty: ignore[not-callable]
 
-        self._store_state_to_session(request, state, nonce, code_verifier)  # ty: ignore[call-non-callable]
+        self._store_state_to_session(request, state, nonce, code_verifier)  # ty: ignore[not-callable]
 
         return HttpResponseRedirect(redirect_url)
 

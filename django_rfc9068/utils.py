@@ -171,6 +171,6 @@ class UserFinderOrCreator(UserFinderOrCreatorInterface):
         try:
             user = UserModel.objects.get(username=username)
         except UserModel.DoesNotExist:
-            user = UserModel.objects.create_user(username=username)  # ty: ignore[unresolved-attribute]
+            user = UserModel.objects.create_user(username=username)  # ty: ignore[missing-attribute]
 
         return user
