@@ -159,10 +159,10 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
 
         self.assertIsNotNone(user.pk)
         self.assertEqual(user.get_username(), self.user_id)
-        self.assertEqual(user.email, self.user_email)  # ty: ignore[unresolved-attribute]
+        self.assertEqual(user.email, self.user_email)  # ty: ignore[missing-attribute]
 
     def test_updates_user_when_it_does_exist(self) -> None:
-        user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+        user = UserModel.objects.create_user(  # ty: ignore[missing-attribute]
             self.user_id,
             email="someoneelse@example.com",
         )
@@ -170,8 +170,8 @@ class TestUserCreatorOrUpdater(TransactionTestCase):
         updated_user = self.create_or_update_user(self.access_token, self.id_token)
 
         self.assertEqual(user.pk, updated_user.pk)
-        self.assertEqual(updated_user.username, self.user_id)  # ty: ignore[unresolved-attribute]
-        self.assertEqual(updated_user.email, self.user_email)  # ty: ignore[unresolved-attribute]
+        self.assertEqual(updated_user.username, self.user_id)  # ty: ignore[missing-attribute]
+        self.assertEqual(updated_user.email, self.user_email)  # ty: ignore[missing-attribute]
 
 
 class SessionDict(dict):
@@ -213,17 +213,17 @@ class TestOIDCAuthenticationBackend(TestCase):
         request.GET = {"code": "supersecretauthcode", "state": "testing"}
 
         self.backend._get_tokens.return_value = \
-            ("id_token", "access_token", "refresh_token")  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+            ("id_token", "access_token", "refresh_token")  # ty: ignore[missing-attribute]  # noqa: SLF001
         user_mock = Mock(AbstractUser)
-        self.backend._create_or_update_user.return_value = user_mock  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._create_or_update_user.return_value = user_mock  # ty: ignore[missing-attribute]  # noqa: SLF001
 
         user = self.backend.authenticate(request)
 
         self.assertIs(user, user_mock)
-        self.backend._get_tokens.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
-        self.backend._validate_id_token.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
-        self.backend._validate_access_token.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
-        self.backend._create_or_update_user.assert_called_once()  # ty: ignore[unresolved-attribute]  # noqa: SLF001
+        self.backend._get_tokens.assert_called_once()  # ty: ignore[missing-attribute]  # noqa: SLF001
+        self.backend._validate_id_token.assert_called_once()  # ty: ignore[missing-attribute]  # noqa: SLF001
+        self.backend._validate_access_token.assert_called_once()  # ty: ignore[missing-attribute]  # noqa: SLF001
+        self.backend._create_or_update_user.assert_called_once()  # ty: ignore[missing-attribute]  # noqa: SLF001
 
 
 class TestOidcSessionStateRetriever(TestCase):

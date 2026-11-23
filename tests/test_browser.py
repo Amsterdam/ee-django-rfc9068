@@ -26,7 +26,7 @@ class BaseTest(StaticLiveServerTestCase):
         cls.selenium.implicitly_wait(3)
 
     def setUp(self) -> None:
-        UserModel.objects.create_superuser(  # ty: ignore[unresolved-attribute]
+        UserModel.objects.create_superuser(  # ty: ignore[missing-attribute]
             self.USERNAME,
             "admin@example.com",
         )

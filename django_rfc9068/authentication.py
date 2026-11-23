@@ -210,11 +210,11 @@ class UserCreatorOrUpdater(UserCreatorOrUpdaterInterface):
         try:
             user = UserModel.objects.get(username=parsed_access_token.payload.sub)
             # Update
-            user.email = parsed_id_token.payload.email  # ty: ignore[unresolved-attribute]
+            user.email = parsed_id_token.payload.email  # ty: ignore[missing-attribute]
             user.save()
         except UserModel.DoesNotExist:
             # Create
-            user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+            user = UserModel.objects.create_user(  # ty: ignore[missing-attribute]
                 parsed_access_token.payload.sub,
                 email=parsed_id_token.payload.email,
             )

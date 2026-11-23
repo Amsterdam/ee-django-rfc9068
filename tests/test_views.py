@@ -21,7 +21,7 @@ class TestOIDCAuthenticationRequestView(SimpleTestCase):
             "&client_id=django-rfc9068"
             "&redirect_uri=http%3A%2F%2Ftestserver%2Foidc%2Fcallback%2F"
             "&state=",
-            response.url,  # ty: ignore[unresolved-attribute]
+            response.url,  # ty: ignore[missing-attribute]
         )
 
     def test_fails_when_session_key_is_not_listed(self) -> None:
@@ -59,7 +59,7 @@ class TestOIDCAuthenticationRequestView(SimpleTestCase):
 
 class TestOIDCAuthenticationCallbackView(TransactionTestCase):
     def setUp(self) -> None:
-        self.user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+        self.user = UserModel.objects.create_user(  # ty: ignore[missing-attribute]
             "user",
             password="user",  # noqa: S106
             email="someoneelse@example.com",
@@ -76,7 +76,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/")  # ty: ignore[missing-attribute]
 
     def test_redirects_on_error(self) -> None:
         response = self.client.get(
@@ -86,7 +86,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/")  # ty: ignore[missing-attribute]
 
     def test_redirects_when_user_is_not_active(self) -> None:
         self.user.is_active = False
@@ -106,7 +106,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/")  # ty: ignore[missing-attribute]
 
     def test_redirects_when_state_is_missing(self) -> None:
         self.user.is_active = False
@@ -122,7 +122,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/")  # ty: ignore[missing-attribute]
 
     def test_redirects_to_next_url_if_user_is_active(self) -> None:
         self.client.force_login(self.user)
@@ -140,7 +140,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/admin")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/admin")  # ty: ignore[missing-attribute]
 
     def test_redirects_to_default_url_if_there_is_no_next_url(self) -> None:
         self.client.force_login(self.user)
@@ -154,7 +154,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.url, "/")  # ty: ignore[unresolved-attribute]
+        self.assertEqual(response.url, "/")  # ty: ignore[missing-attribute]
 
     def test_fails_when_state_check_fails(self) -> None:
         self.client.force_login(self.user)
@@ -211,7 +211,7 @@ class TestOIDCAuthenticationCallbackView(TransactionTestCase):
 
 class TestOIDCAuthenticationLogoutView(TransactionTestCase):
     def setUp(self) -> None:
-        self.user = UserModel.objects.create_user(  # ty: ignore[unresolved-attribute]
+        self.user = UserModel.objects.create_user(  # ty: ignore[missing-attribute]
             "user",
             password="user",  # noqa: S106
             email="someoneelse@example.com",
@@ -224,7 +224,7 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
-            response.url,  # ty: ignore[unresolved-attribute]
+            response.url,  # ty: ignore[missing-attribute]
             "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout",
         )
 
@@ -238,7 +238,7 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
-            response.url,  # ty: ignore[unresolved-attribute]
+            response.url,  # ty: ignore[missing-attribute]
             "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin%2F",
         )
         self.assertTrue(self.client.session.is_empty())
@@ -251,7 +251,7 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
-            response.url,  # ty: ignore[unresolved-attribute]
+            response.url,  # ty: ignore[missing-attribute]
             "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout",
         )
         self.assertTrue(self.client.session.is_empty())
@@ -268,7 +268,7 @@ class TestOIDCAuthenticationLogoutView(TransactionTestCase):
         self.assertIsInstance(response, HttpResponseRedirect)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
-            response.url,  # ty: ignore[unresolved-attribute]
+            response.url,  # ty: ignore[missing-attribute]
             "http://localhost:8002/realms/django-rfc9068/protocol/openid-connect/logout?id_token_hint=our-id-token&post_logout_redirect_uri=http%3A%2F%2Ftestserver%2Fadmin%2Flogin%2F",
         )
         self.assertTrue(self.client.session.is_empty())
