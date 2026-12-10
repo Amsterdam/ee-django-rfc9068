@@ -50,7 +50,7 @@ services:
       start_period: 30s
     network_mode: host
   chrome:
-    image: selenium/standalone-chrome:148.0.7778.178
+    image: selenium/standalone-chrome:158.0.8127.88
     ports:
       - "4444:4444"
       - "7900:7900"
