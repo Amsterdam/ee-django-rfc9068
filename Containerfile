@@ -6,7 +6,7 @@ RUN set -eux; \
     apt-get install git -yq; \
     apt-get clean;
 
-RUN uv python install ${PYTHON_VERSION:-3.11}
+#RUN uv python install ${PYTHON_VERSION:-3.11}
 
 WORKDIR /app
 
