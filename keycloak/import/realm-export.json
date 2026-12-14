@@ -90,6 +90,14 @@
         "containerId" : "4e533f70-14f3-44d2-9348-f0f06716885d",
         "attributes" : { }
       }, {
+        "id" : "e683459f-0582-4c06-8bdd-a9566e45b0c0",
+        "name" : "manage-organizations",
+        "description" : "${role_manage-organizations}",
+        "composite" : false,
+        "clientRole" : true,
+        "containerId" : "4e533f70-14f3-44d2-9348-f0f06716885d",
+        "attributes" : { }
+      }, {
         "id" : "75e077cc-8347-4a85-9750-f65973c5ed7a",
         "name" : "manage-clients",
         "description" : "${role_manage-clients}",
@@ -110,6 +118,27 @@
         "name" : "manage-users",
         "description" : "${role_manage-users}",
         "composite" : false,
+        "clientRole" : true,
+        "containerId" : "4e533f70-14f3-44d2-9348-f0f06716885d",
+        "attributes" : { }
+      }, {
+        "id" : "aac3a4b2-9a3f-43e9-b7c6-fc097ca676ef",
+        "name" : "query-organizations",
+        "description" : "${role_query-organizations}",
+        "composite" : false,
+        "clientRole" : true,
+        "containerId" : "4e533f70-14f3-44d2-9348-f0f06716885d",
+        "attributes" : { }
+      }, {
+        "id" : "92e1a8b2-8686-4198-b7c7-6f86982060ee",
+        "name" : "view-organizations",
+        "description" : "${role_view-organizations}",
+        "composite" : true,
+        "composites" : {
+          "client" : {
+            "realm-management" : [ "query-organizations" ]
+          }
+        },
         "clientRole" : true,
         "containerId" : "4e533f70-14f3-44d2-9348-f0f06716885d",
         "attributes" : { }
@@ -189,7 +218,7 @@
         "composite" : true,
         "composites" : {
           "client" : {
-            "realm-management" : [ "manage-realm", "view-events", "manage-clients", "manage-users", "view-realm", "manage-authorization", "query-groups", "view-authorization", "manage-identity-providers", "query-clients", "impersonation", "view-users", "view-identity-providers", "manage-events", "query-realms", "query-users", "view-clients", "create-client" ]
+            "realm-management" : [ "manage-realm", "manage-organizations", "view-events", "manage-clients", "manage-users", "query-organizations", "view-realm", "view-organizations", "manage-authorization", "query-groups", "view-authorization", "manage-identity-providers", "query-clients", "impersonation", "view-users", "view-identity-providers", "manage-events", "query-realms", "query-users", "view-clients", "create-client" ]
           }
         },
         "clientRole" : true,
@@ -366,6 +395,7 @@
   "webAuthnPolicyAttestationConveyancePreference" : "not specified",
   "webAuthnPolicyAuthenticatorAttachment" : "not specified",
   "webAuthnPolicyRequireResidentKey" : "not specified",
+  "webAuthnPolicyResidentKey" : "not specified",
   "webAuthnPolicyUserVerificationRequirement" : "not specified",
   "webAuthnPolicyCreateTimeout" : 0,
   "webAuthnPolicyAvoidSameAuthenticatorRegister" : false,
@@ -377,6 +407,7 @@
   "webAuthnPolicyPasswordlessAttestationConveyancePreference" : "not specified",
   "webAuthnPolicyPasswordlessAuthenticatorAttachment" : "not specified",
   "webAuthnPolicyPasswordlessRequireResidentKey" : "Yes",
+  "webAuthnPolicyPasswordlessResidentKey" : "required",
   "webAuthnPolicyPasswordlessUserVerificationRequirement" : "required",
   "webAuthnPolicyPasswordlessCreateTimeout" : 0,
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister" : false,
@@ -523,8 +554,8 @@
     "frontchannelLogout" : false,
     "protocol" : "openid-connect",
     "attributes" : {
-      "realm_client" : "false",
       "logout.confirmation.enabled" : "false",
+      "realm_client" : "false",
       "oidc.ciba.grant.enabled" : "false",
       "backchannel.logout.session.required" : "false",
       "standard.token.exchange.enabled" : "false",
@@ -565,8 +596,8 @@
     "frontchannelLogout" : false,
     "protocol" : "openid-connect",
     "attributes" : {
-      "realm_client" : "false",
       "logout.confirmation.enabled" : "false",
+      "realm_client" : "false",
       "oidc.ciba.grant.enabled" : "false",
       "backchannel.logout.session.required" : "false",
       "standard.token.exchange.enabled" : "false",
@@ -616,8 +647,8 @@
     "frontchannelLogout" : false,
     "protocol" : "openid-connect",
     "attributes" : {
-      "realm_client" : "false",
       "logout.confirmation.enabled" : "false",
+      "realm_client" : "false",
       "oidc.ciba.grant.enabled" : "false",
       "client.use.lightweight.access.token.enabled" : "true",
       "backchannel.logout.session.required" : "false",
@@ -632,7 +663,7 @@
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : true,
     "nodeReRegistrationTimeout" : 0,
-    "defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "acr", "kc-admin-api", "profile", "roles", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
   }, {
     "id" : "fe6c9ee6-1cf7-45ab-b515-0c1a89c40bd0",
@@ -644,6 +675,7 @@
     "enabled" : false,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
+    "secret" : "SLQ0QGtiOaGaOZKowJ7tS1Yw1OYMGrQbcf34TrbDFxQOXWLy4myiJG76NRxAao4N3tdNyH7BUBzRzX1TKrBD8t",
     "redirectUris" : [ ],
     "webOrigins" : [ ],
     "notBefore" : 0,
@@ -658,6 +690,7 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "realm_client" : "true",
+      "client.secret.creation.time" : "1797245489",
       "post.logout.redirect.uris" : "+"
     },
     "authenticationFlowBindingOverrides" : { },
@@ -679,7 +712,7 @@
     "clientAuthenticatorType" : "client-secret",
     "secret" : "C3i5gVZcNmNQLelzYGkw3p1Rg8VWLmjm",
     "redirectUris" : [ "*" ],
-    "webOrigins" : [ "" ],
+    "webOrigins" : [ ],
     "notBefore" : 0,
     "bearerOnly" : false,
     "consentRequired" : false,
@@ -790,6 +823,7 @@
       "standard.token.exchange.enabled" : "false",
       "oauth2.jwt.authorization.grant.enabled" : "false",
       "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "+",
       "oauth2.device.authorization.grant.enabled" : "false",
       "backchannel.logout.revoke.offline.tokens" : "false",
       "use.refresh.tokens" : "true",
@@ -819,9 +853,10 @@
       "config" : {
         "id.token.claim" : "true",
         "lightweight.claim" : "false",
-        "access.token.claim" : "true",
         "introspection.token.claim" : "true",
-        "included.custom.audience" : "django-rfc9068"
+        "access.token.claim" : "true",
+        "included.custom.audience" : "django-rfc9068",
+        "userinfo.token.claim" : "true"
       }
     } ],
     "defaultClientScopes" : [ "service_account", "acr", "profile", "basic", "email" ],
@@ -859,6 +894,7 @@
       "standard.token.exchange.enabled" : "false",
       "oauth2.jwt.authorization.grant.enabled" : "false",
       "frontchannel.logout.session.required" : "true",
+      "post.logout.redirect.uris" : "+",
       "oauth2.device.authorization.grant.enabled" : "false",
       "backchannel.logout.revoke.offline.tokens" : "false",
       "use.refresh.tokens" : "true",
@@ -879,6 +915,20 @@
     "authenticationFlowBindingOverrides" : { },
     "fullScopeAllowed" : true,
     "nodeReRegistrationTimeout" : -1,
+    "protocolMappers" : [ {
+      "id" : "f38af80e-a9d3-4ab9-aeee-bc4d614b8fa1",
+      "name" : "account-audience",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "id.token.claim" : "true",
+        "lightweight.claim" : "false",
+        "access.token.claim" : "true",
+        "introspection.token.claim" : "true",
+        "included.custom.audience" : "account"
+      }
+    } ],
     "defaultClientScopes" : [ "web-origins", "service_account", "acr", "profile", "roles", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
   }, {
@@ -895,7 +945,7 @@
     "clientAuthenticatorType" : "client-secret",
     "secret" : "W7XuuuwZCAa3PJkESqOSl56S7YL3hc6c",
     "redirectUris" : [ "*" ],
-    "webOrigins" : [ "" ],
+    "webOrigins" : [ ],
     "notBefore" : 0,
     "bearerOnly" : false,
     "consentRequired" : false,
@@ -981,6 +1031,7 @@
     "enabled" : false,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
+    "secret" : "Ke17WVOjiphJwmIGLbngKa04bdwLtNDpJAMJrO8HqhAzRNZUGmwpQwpYfNBrwlT6VT7pFbtGWEmOdQT1ugEjMU",
     "redirectUris" : [ ],
     "webOrigins" : [ ],
     "notBefore" : 0,
@@ -995,6 +1046,7 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "realm_client" : "true",
+      "client.secret.creation.time" : "1797245489",
       "post.logout.redirect.uris" : "+"
     },
     "authenticationFlowBindingOverrides" : { },
@@ -1060,7 +1112,7 @@
         "jsonType.label" : "String"
       }
     } ],
-    "defaultClientScopes" : [ "web-origins", "acr", "profile", "roles", "basic", "email" ],
+    "defaultClientScopes" : [ "web-origins", "acr", "kc-admin-api", "profile", "roles", "basic", "email" ],
     "optionalClientScopes" : [ "address", "phone", "organization", "offline_access", "microprofile-jwt" ]
   } ],
   "clientScopes" : [ {
@@ -1111,7 +1163,6 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "include.in.token.scope" : "false",
-      "consent.screen.text" : "",
       "display.on.consent.screen" : "false"
     },
     "protocolMappers" : [ {
@@ -1588,6 +1639,20 @@
       "display.on.consent.screen" : "true"
     }
   }, {
+    "id" : "cb3a3c3d-791a-4096-8a04-b3a9f7f8b794",
+    "name" : "AuthnContextClassRef",
+    "description" : "AuthnContextClassRef Level of Authentiation",
+    "protocol" : "saml",
+    "attributes" : { },
+    "protocolMappers" : [ {
+      "id" : "d32e823d-6026-413d-9aa5-540ce7a7eebb",
+      "name" : "AuthnContextClassRef",
+      "protocol" : "saml",
+      "protocolMapper" : "saml-authn-context-class-ref-mapper",
+      "consentRequired" : false,
+      "config" : { }
+    } ]
+  }, {
     "id" : "d7596039-b16a-4225-a5ed-ac2622a89e14",
     "name" : "basic",
     "description" : "OpenID Connect scope for add all basic claims to the token",
@@ -1618,6 +1683,27 @@
       "protocolMapper" : "oidc-sub-mapper",
       "consentRequired" : false,
       "config" : {
+        "introspection.token.claim" : "true",
+        "access.token.claim" : "true"
+      }
+    } ]
+  }, {
+    "id" : "92a28a0a-b2ef-4adf-acb8-ae25ac15c17c",
+    "name" : "kc-admin-api",
+    "description" : "Grants access to the Keycloak Admin REST API by adding its required audience to the token",
+    "protocol" : "openid-connect",
+    "attributes" : {
+      "include.in.token.scope" : "true",
+      "display.on.consent.screen" : "false"
+    },
+    "protocolMappers" : [ {
+      "id" : "3fea624f-a691-486f-b259-05aa9c70bb38",
+      "name" : "admin-api-audience",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "oidc-admin-api-audience-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "lightweight.claim" : "true",
         "introspection.token.claim" : "true",
         "access.token.claim" : "true"
       }
@@ -1688,7 +1774,7 @@
       }
     } ]
   } ],
-  "defaultDefaultClientScopes" : [ "role_list", "saml_organization", "profile", "email", "roles", "web-origins", "acr", "basic" ],
+  "defaultDefaultClientScopes" : [ "role_list", "saml_organization", "profile", "email", "roles", "web-origins", "acr", "basic", "AuthnContextClassRef" ],
   "defaultOptionalClientScopes" : [ "offline_access", "address", "phone", "microprofile-jwt", "organization" ],
   "browserSecurityHeaders" : {
     "contentSecurityPolicyReportOnly" : "",
@@ -1713,6 +1799,13 @@
       "name" : "Allowed Registration Web Origins",
       "providerId" : "registration-web-origins",
       "subType" : "anonymous",
+      "subComponents" : { },
+      "config" : { }
+    }, {
+      "id" : "7edf5f7f-0e12-409d-807e-01e182e0ad4d",
+      "name" : "Default Roles Disabled",
+      "providerId" : "default-roles",
+      "subType" : "authenticated",
       "subComponents" : { },
       "config" : { }
     }, {
@@ -1749,6 +1842,13 @@
         "allow-default-scopes" : [ "true" ]
       }
     }, {
+      "id" : "5281a724-4cd6-4bec-9787-4a658b3ae5ac",
+      "name" : "Full Scope Disabled",
+      "providerId" : "scope",
+      "subType" : "authenticated",
+      "subComponents" : { },
+      "config" : { }
+    }, {
       "id" : "73b8f57e-576f-486f-b767-3132a05ce17d",
       "name" : "Max Clients Limit",
       "providerId" : "max-clients",
@@ -1774,13 +1874,20 @@
       "subComponents" : { },
       "config" : { }
     }, {
+      "id" : "702dfc72-5f7a-46bd-abcc-02751d164b9c",
+      "name" : "Default Roles Disabled",
+      "providerId" : "default-roles",
+      "subType" : "anonymous",
+      "subComponents" : { },
+      "config" : { }
+    }, {
       "id" : "3b12204e-bb71-44cf-8c37-25074eb5eee3",
       "name" : "Allowed Protocol Mapper Types",
       "providerId" : "allowed-protocol-mappers",
       "subType" : "anonymous",
       "subComponents" : { },
       "config" : {
-        "allowed-protocol-mapper-types" : [ "saml-user-attribute-mapper", "oidc-usermodel-attribute-mapper", "oidc-address-mapper", "saml-role-list-mapper", "oidc-full-name-mapper", "oidc-sha256-pairwise-sub-mapper", "oidc-usermodel-property-mapper", "saml-user-property-mapper" ]
+        "allowed-protocol-mapper-types" : [ "oidc-usermodel-attribute-mapper", "saml-role-list-mapper", "oidc-full-name-mapper", "saml-user-attribute-mapper", "oidc-usermodel-property-mapper", "oidc-address-mapper", "saml-user-property-mapper", "oidc-sha256-pairwise-sub-mapper" ]
       }
     }, {
       "id" : "ba2612df-5921-431e-a491-a7db5c152d8f",
@@ -1789,7 +1896,7 @@
       "subType" : "authenticated",
       "subComponents" : { },
       "config" : {
-        "allowed-protocol-mapper-types" : [ "oidc-full-name-mapper", "oidc-usermodel-attribute-mapper", "oidc-sha256-pairwise-sub-mapper", "saml-role-list-mapper", "oidc-usermodel-property-mapper", "saml-user-attribute-mapper", "oidc-address-mapper", "saml-user-property-mapper" ]
+        "allowed-protocol-mapper-types" : [ "saml-user-property-mapper", "saml-user-attribute-mapper", "oidc-usermodel-property-mapper", "oidc-full-name-mapper", "oidc-address-mapper", "saml-role-list-mapper", "oidc-sha256-pairwise-sub-mapper", "oidc-usermodel-attribute-mapper" ]
       }
     } ],
     "org.keycloak.keys.KeyProvider" : [ {
@@ -1821,6 +1928,7 @@
       "subComponents" : { },
       "config" : {
         "kid" : [ "b3433004-732d-47a1-b989-61353c82f8c3" ],
+        "secretSize" : [ "16" ],
         "secret" : [ "N_QiUyP54y0q48gSsvxFHg" ],
         "priority" : [ "-100" ]
       }
@@ -2418,28 +2526,12 @@
     }
   } ],
   "requiredActions" : [ {
-    "alias" : "CONFIGURE_TOTP",
-    "name" : "Configure OTP",
-    "providerId" : "CONFIGURE_TOTP",
-    "enabled" : true,
-    "defaultAction" : false,
-    "priority" : 10,
-    "config" : { }
-  }, {
     "alias" : "TERMS_AND_CONDITIONS",
     "name" : "Terms and Conditions",
     "providerId" : "TERMS_AND_CONDITIONS",
     "enabled" : false,
     "defaultAction" : false,
     "priority" : 20,
-    "config" : { }
-  }, {
-    "alias" : "UPDATE_PASSWORD",
-    "name" : "Update Password",
-    "providerId" : "UPDATE_PASSWORD",
-    "enabled" : true,
-    "defaultAction" : false,
-    "priority" : 30,
     "config" : { }
   }, {
     "alias" : "UPDATE_PROFILE",
@@ -2456,6 +2548,22 @@
     "enabled" : true,
     "defaultAction" : false,
     "priority" : 50,
+    "config" : { }
+  }, {
+    "alias" : "CONFIGURE_TOTP",
+    "name" : "Configure OTP",
+    "providerId" : "CONFIGURE_TOTP",
+    "enabled" : true,
+    "defaultAction" : false,
+    "priority" : 54,
+    "config" : { }
+  }, {
+    "alias" : "UPDATE_PASSWORD",
+    "name" : "Update Password",
+    "providerId" : "UPDATE_PASSWORD",
+    "enabled" : true,
+    "defaultAction" : false,
+    "priority" : 57,
     "config" : { }
   }, {
     "alias" : "delete_account",
@@ -2552,7 +2660,7 @@
     "clientSessionMaxLifespan" : "0",
     "scimApiEnabled" : "false"
   },
-  "keycloakVersion" : "26.6.3",
+  "keycloakVersion" : "26.8.2",
   "userManagedAccessAllowed" : false,
   "organizationsEnabled" : false,
   "verifiableCredentialsEnabled" : false,
